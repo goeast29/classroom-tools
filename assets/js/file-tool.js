@@ -1,6 +1,8 @@
-// 파일을 여러 개 받아 처리하는 도구(파일 변환, 용량 압축)가 함께 쓰는 화면.
-// FileTool.create(상자, 설정) 의 설정:
+// 파일을 여러 개 받아 처리하는 도구(파일 변환, 용량 압축, PDF)가 함께 쓰는 화면.
+// FileTool.create(상자, 설정) → { reset 결과를 버리고 다시, refresh 화면만 다시 }. 설정:
 //   id, controls(고르는 칸 HTML), action(실행 단추 글), formats(안내 글), accepts(kind)
+//   action 과 zipName 은 함수여도 된다    below(목록 아래 HTML)    item.about(목록에 용량 대신 보일 글)
+//   problem()  아직 실행할 수 없으면 그 까닭(글), 할 수 있으면 ""
 //   run(item, { used, step, stopped }) → [{ name, blob }]    파일 하나 처리. item.result 에 결과 글을 넣을 수 있다.
 //   ordered(items)       순서 단추를 보일지          together(items, { used, step, stopped }) → 묶음 결과 또는 null
 //   update({ items, working })  고르는 칸 갱신       added(items)   파일이 들어온 뒤       summary(items, merged)  끝난 뒤 글
@@ -39,6 +41,7 @@ window.FileTool = (() => {
         <p class="empty" data-empty>고른 파일이 여기에 나타나요</p>
         <div class="out__top" data-top hidden><p data-count></p><button type="button" class="btn btn--quiet" data-clear>모두 빼기</button></div>
         <ul class="files" data-list aria-label="고른 파일" hidden></ul>
+        ${options.below || ""}
         <div class="do" data-take-box hidden><button type="button" class="btn btn--take" data-take></button></div>
       </div>`;
     const $ = (name) => box.querySelector(`[data-${name}]`);
@@ -47,17 +50,19 @@ window.FileTool = (() => {
     const controls = [...tools.querySelectorAll("select, input")];
 
     let items = [], merged = null, state = "ready";   // ready | working | done
-    let stop = false;
+    let stop = false, hint = false;   // hint: 지금 보이는 글이 problem() 의 글인지
+    const value = (v) => (typeof v === "function" ? v() : v);
 
     const results = () => [...(merged ? [merged] : []), ...items.flatMap((i) => i.outputs)];
 
     function say(message, isError = false) {
+      hint = false;
       status.textContent = message;
       status.classList.toggle("is-error", isError);
     }
 
     function updateRow(item) {
-      item.note.textContent = item.error || item.progress || item.result || Files.size(item.file.size);
+      item.note.textContent = item.error || item.progress || item.result || item.about || Files.size(item.file.size);
       item.note.classList.toggle("is-error", Boolean(item.error));
     }
     function step(item, text) { item.progress = text; updateRow(item); }
@@ -110,9 +115,11 @@ window.FileTool = (() => {
       drop.classList.toggle("is-small", any);
       [picker, clear, ...controls].forEach((c) => { c.disabled = working; });
       options.update?.({ items, working });
-      go.textContent = working ? "멈추기" : options.action;
+      go.textContent = working ? "멈추기" : value(options.action);
       go.classList.toggle("btn--make", !working);
-      go.disabled = !any || done;
+      const problem = state === "ready" ? options.problem?.() || "" : "";
+      go.disabled = !any || done || Boolean(problem);
+      if (problem && (hint || !status.textContent)) { say(problem); hint = true; } else if (!problem && hint) say("");
       $("take-box").hidden = !done;
       take.textContent = count > 1 ? `모두 받기 (ZIP, ${count}개)` : "받기";
       if (done && hadFocus) take.focus();
@@ -193,7 +200,7 @@ window.FileTool = (() => {
       if (state === "working") { stop = true; go.textContent = "멈추는 중…"; }
       else work();
     });
-    take.addEventListener("click", () => download(results(), options.zipName));
+    take.addEventListener("click", () => download(results(), value(options.zipName)));
     clear.addEventListener("click", () => { items = []; options.cleared?.(); reset(); picker.focus(); });
     picker.addEventListener("change", () => { const files = [...picker.files]; picker.value = ""; add(files); });
     controls.forEach((c) => c.addEventListener("change", reset));
@@ -210,6 +217,7 @@ window.FileTool = (() => {
     });
 
     render();
+    return { reset() { if (state !== "working") reset(); }, refresh() { if (state !== "working") render(); } };
   }
 
   return { create, reason: (e) => (e instanceof Files.FileError ? e.message : "처리하지 못했어요. 파일이 너무 크거나 손상됐을 수 있어요."), Stopped };

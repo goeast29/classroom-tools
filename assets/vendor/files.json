@@ -200,5 +200,6 @@
 "pdfjs/wasm/qcms_bg.wasm",
 "qrcode-generator-2.0.4.js",
 "suit/SUIT-Variable.woff2",
-"upng/UPNG.js"
+"upng/UPNG.js",
+"yunet/face_detection_yunet_2026may.onnx"
 ]

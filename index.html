@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>교실 도구</title>
-  <meta name="description" content="QR코드, 주소 단축, 파일 변환, 용량 압축, 글자 추출 등 교사가 자주 쓰는 기능을 모은 웹 도구입니다.">
+  <meta name="description" content="QR코드, 주소 단축, 파일 변환, 용량 압축, 글자 추출, PDF 합치기와 나누기, 얼굴 가리기, 맞춤법 검사 등 교사가 자주 쓰는 기능을 모은 웹 도구입니다.">
   <meta name="theme-color" content="#ebf6f9">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="assets/icons/apple-180.png">
@@ -21,12 +21,17 @@
   <script src="assets/js/files.js" defer></script>
   <script src="assets/js/file-tool.js" defer></script>
   <script src="assets/js/shrink.js" defer></script>
+  <script src="assets/js/pdf-pages.js" defer></script>
+  <script src="assets/js/proofread.js" defer></script>
   <script src="assets/js/install.js" defer></script>
   <script src="assets/js/tools/qr.js" defer></script>
   <script src="assets/js/tools/short.js" defer></script>
   <script src="assets/js/tools/convert.js" defer></script>
   <script src="assets/js/tools/compress.js" defer></script>
   <script src="assets/js/tools/ocr.js" defer></script>
+  <script src="assets/js/tools/pdf.js" defer></script>
+  <script src="assets/js/tools/face.js" defer></script>
+  <script src="assets/js/tools/spell.js" defer></script>
   <script src="assets/js/tools/settings.js" defer></script>
   <script src="assets/js/start.js" defer></script>
 </head>
@@ -180,6 +185,90 @@
       </div>
     </section>
 
+    <section data-view="pdf" hidden>
+      <div class="head">
+        <div class="head__pic" data-scene="pdf"></div>
+        <div>
+          <h1>PDF 합치기·나누기</h1>
+          <p class="safe"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg><span>파일이 인터넷으로 나가지 않아 안전해요.</span></p>
+        </div>
+      </div>
+      <div class="work" data-pdf></div>
+    </section>
+
+    <section data-view="face" hidden>
+      <div class="head">
+        <div class="head__pic" data-scene="face"></div>
+        <div>
+          <h1>얼굴 가리기</h1>
+          <p class="safe"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg><span>사진이 인터넷으로 나가지 않아 안전해요.</span></p>
+        </div>
+      </div>
+      <div class="work">
+        <div class="pane">
+          <div class="drop" data-face-drop>
+            <input id="face-files" data-autofocus type="file" multiple accept="image/*,.heic,.heif">
+            <label for="face-files" class="btn"><svg class="ico" aria-hidden="true"><use href="#i-add"/></svg>사진 고르기</label>
+            <p class="drop__or">또는 여기에 끌어다 놓기</p>
+            <p class="drop__kinds">JPG, PNG, WebP, HEIC, GIF, BMP, AVIF</p>
+          </div>
+          <div class="controls" data-face-ways></div>
+          <p class="note" data-face-status role="status"></p>
+        </div>
+        <div class="pane pane--out">
+          <p class="empty" data-face-empty>얼굴을 가린 사진이 여기에 나타나요</p>
+          <div class="out__top" data-face-top hidden><p data-face-count></p><div><button type="button" class="btn btn--quiet" data-face-drop-one hidden>이 사진 빼기</button><button type="button" class="btn btn--quiet" data-face-clear>모두 빼기</button></div></div>
+          <ul class="strip" data-face-strip aria-label="고른 사진" hidden></ul>
+          <div class="photo" data-face-stage hidden><canvas data-face-canvas role="img" aria-label="얼굴을 가린 사진"></canvas></div>
+          <p class="note" data-face-help hidden>가린 곳을 누르면 풀리고, 다른 곳을 누르거나 끌면 가려져요.</p>
+          <div class="do" data-face-take-box hidden><button type="button" class="btn btn--take" data-face-take></button></div>
+        </div>
+      </div>
+    </section>
+
+    <section data-view="spell" hidden>
+      <div class="head">
+        <div class="head__pic" data-scene="spell"></div>
+        <div>
+          <h1>맞춤법 검사</h1>
+          <p class="safe"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg><span class="is-warning">누르면 글이 구글로 전송돼요. 학생 이름이나 개인정보는 넣지 마세요.</span></p>
+        </div>
+      </div>
+      <div class="work" data-spell-work>
+        <div class="pane">
+          <p class="notice" data-spell-no-key hidden>구글 AI API 키가 있어야 검사할 수 있어요. <a href="#/settings">설정에서 API 키 넣기</a></p>
+          <div class="field field--fill" data-spell-write>
+            <label for="spell-text">검사할 글</label>
+            <textarea id="spell-text" data-autofocus spellcheck="false" placeholder="글을 쓰거나 붙여넣으세요"></textarea>
+            <p class="note" data-spell-count></p>
+          </div>
+          <div class="out__top" data-spell-was-top hidden><h2>원래 글</h2><button type="button" class="btn btn--quiet" data-spell-back>글 바꾸기</button></div>
+          <div class="sheet" data-spell-was tabindex="0" role="region" aria-label="원래 글" hidden></div>
+          <div class="do" data-spell-do>
+            <button type="button" class="btn btn--make" data-spell-go disabled>맞춤법 검사</button>
+            <p class="note" data-spell-status role="status"></p>
+          </div>
+        </div>
+        <div class="pane pane--out">
+          <p class="empty" data-spell-empty>고친 글이 여기에 나타나요</p>
+          <div class="out__top" data-spell-now-top hidden><h2>고친 글</h2><p class="note" data-spell-copied role="status"></p><button type="button" class="btn btn--take btn--small" data-spell-copy>복사</button></div>
+          <div class="sheet" data-spell-now tabindex="0" role="region" aria-label="고친 글" hidden></div>
+        </div>
+      </div>
+      <section class="fixes" data-spell-fixes aria-label="고칠 곳" hidden>
+        <div class="fixes__top">
+          <h2 data-spell-left></h2>
+          <div class="fixes__do">
+            <label class="check"><input type="checkbox" data-spell-every>모두 선택</label>
+            <button type="button" class="btn" data-spell-some></button>
+            <button type="button" class="btn btn--make" data-spell-all></button>
+          </div>
+        </div>
+        <div class="fixes__more" data-spell-more hidden><p class="note is-error"></p><button type="button" class="btn btn--small">이어서 검사</button></div>
+        <ul data-spell-list></ul>
+      </section>
+    </section>
+
     <section data-view="settings" hidden>
       <div class="head">
         <div class="head__pic" data-scene="settings"></div>
@@ -195,7 +284,7 @@
           <div class="group__body" data-key-short></div>
         </section>
         <section class="group">
-          <div class="group__text"><h2>구글 AI API 키</h2><p>글자 추출에 써요. 만 18세 이상만 쓸 수 있어요.</p></div>
+          <div class="group__text"><h2>구글 AI API 키</h2><p>글자 추출과 맞춤법 검사에 써요. 만 18세 이상만 쓸 수 있어요.</p></div>
           <div class="group__body" data-key-gemini></div>
         </section>
         <section class="group">

@@ -2,7 +2,7 @@
   "id": "./",
   "name": "교실 도구",
   "short_name": "교실 도구",
-  "description": "QR코드, 주소 단축, 파일 변환, 용량 압축, 글자 추출",
+  "description": "QR코드, 주소 단축, 파일 변환, 용량 압축, 글자 추출, PDF 합치기와 나누기, 얼굴 가리기, 맞춤법 검사",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
@@ -15,6 +15,7 @@
     { "src": "assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
+    { "name": "맞춤법 검사", "url": "./#/spell" },
     { "name": "글자 추출", "url": "./#/ocr" },
     { "name": "QR코드", "url": "./#/qr" },
     { "name": "주소 단축", "url": "./#/short" },

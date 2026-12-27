@@ -18,7 +18,7 @@ async function prepare() {
   if (!page.ok) throw new Error(`index ${page.status}`);
   const html = await page.clone().text();
   const files = [...html.matchAll(/(?:src|href)="((?:assets\/|manifest)[^"]+)"/g)].map((m) => m[1]);
-  files.push("assets/js/ocr-worker.js", "assets/vendor/suit/SUIT-Variable.woff2");
+  files.push("assets/js/ocr-worker.js", "assets/js/face-worker.js", "assets/img/pearl.webp", "assets/vendor/suit/SUIT-Variable.woff2");
   await keep(HOME, page);
   await Promise.all(files.map(async (file) => {
     const url = new URL(file, HOME).href, response = await fetch(url, { cache: "no-cache" });
@@ -65,6 +65,7 @@ self.addEventListener("fetch", (event) => {
   const { request } = event, url = request.url.replace(/[?#].*$/, "");
   // 숏.한국과 구글로 가는 요청은 건드리지 않는다.
   if (request.method !== "GET" || !url.startsWith(HOME) || request.headers.has("range")) return;
-  if (url.startsWith(`${HOME}assets/vendor/`)) event.respondWith(savedFirst(url, event));
+  // 받을 파일 목록(files.json)은 도구가 늘면 바뀌므로 늘 새것을 본다.
+  if (url.startsWith(`${HOME}assets/vendor/`) && !url.endsWith("/files.json")) event.respondWith(savedFirst(url, event));
   else event.respondWith(newestFirst(request.mode === "navigate" && url === `${HOME}index.html` ? HOME : url, event));
 });

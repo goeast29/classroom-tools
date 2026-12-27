@@ -34,6 +34,13 @@ window.Scenes = (() => {
   // 이어진 고리: 링크 표시
   const CHAIN = `<path d="M8.5 11.5a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M11.5 8.5a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>`;
 
+  // 얼굴 자리의 모자이크: 가로 16칸, 10칸, 7칸
+  const MOSAIC = [
+    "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",
+  ];
+
   const DRAW = {
     qr,
     // 글자를 하나씩 지울 수 있게 뒤쪽 글자는 따로 나눈다. --n 은 지워지는 차례.
@@ -70,6 +77,25 @@ window.Scenes = (() => {
       <rect class="sun go-mark" x="82" y="86" width="76" height="26" rx="4"/>
       <text class="ink go-read" x="120" y="107" font-size="72" font-weight="700" text-anchor="middle">가</text>
       <path class="frame go-frame" d="M46 34V18a10 10 0 0 1 10-10h16M168 8h16a10 10 0 0 1 10 10v16M194 126v16a10 10 0 0 1-10 10h-16M72 152H56a10 10 0 0 1-10-10v-16"/></g>`,
+    // 세 쪽이 한가운데로 모여 한 묶음이 되었다가 다시 나뉜다.
+    pdf() {
+      const page = (x, n) => `${sheet(x, 34, 66, 88, 15)}${corner(x, 34, 66, 15)}
+        <text class="ink" x="${x + 33}" y="82" font-size="30" font-weight="750" text-anchor="middle">${n}</text>
+        <path class="line" d="M${x + 14} 98h38M${x + 14} 108h24"/>`;
+      return `<g class="go-first">${page(12, 1)}</g><g class="go-last">${page(162, 3)}</g><g class="go-middle">${page(87, 2)}</g>
+        <g class="go-tag"><rect class="sun lift" x="88" y="110" width="64" height="30" rx="8"/>
+        <text class="ink" x="120" y="131" font-size="18" font-weight="750" text-anchor="middle">PDF</text></g>`;
+    },
+    // 주황 테두리가 얼굴을 찾고, 모자이크 칸이 세 번에 걸쳐 커진다. 모자이크는 그림의 실제 색을 칸마다 평균 낸 것이다.
+    // 그림: 요하네스 베르메르 〈진주 귀걸이를 한 소녀〉(1665년 무렵), 저작권이 끝난 작품
+    face: () => `<rect class="paper" x="36" y="12" width="168" height="136" rx="10"/><image class="picture" x="44" y="20" width="152" height="120" href="assets/img/pearl.webp"/>
+      ${MOSAIC.map((data, n) => `<image class="mosaic go-mosaic-${n}" x="90" y="62" width="50" height="60" preserveAspectRatio="none" href="data:image/png;base64,${data}"/>`).join("")}
+      <rect class="seek go-seek" x="88.5" y="60.5" width="53" height="63" rx="3"/>`,
+    // 붙여 쓴 글자가 벌어지고, 그 사이에 띄어쓰기 표시(∨)가 들어간다.
+    // 글자 사이의 두 빈칸은 눈에 보이는 폭이 모두 14 로 같다.
+    spell: () => `<rect class="paper" x="14" y="30" width="212" height="100" rx="12"/><path class="line" d="M36 110h168"/>
+      <g class="ink" font-size="42" font-weight="750" text-anchor="middle"><text class="go-near" x="52.8" y="95">할</text><text x="101.6" y="95">수</text><text class="go-far" x="167" y="95">있다</text></g>
+      <path class="pen go-pen-1" d="M70 44l8 13 8-13"/><path class="pen go-pen-2" d="M118 44l8 13 8-13"/>`,
     settings: () => `
       <g class="knob"><path d="M52 48h136M52 80h136M52 112h136"/></g>
       <circle class="paper" cx="96" cy="48" r="13"/><circle class="sun lift" cx="150" cy="80" r="13"/><circle class="paper" cx="78" cy="112" r="13"/>`,

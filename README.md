@@ -12,6 +12,9 @@
 | 4 | 용량 압축 (이미지, PDF) | 완료 |
 | 5 | 글자 추출 (기기 내 인식, Gemini API) | 완료 |
 | 6 | 앱으로 설치, 인터넷 없이 쓰기, GitHub Pages 배포 | 완료 |
+| 7 | PDF 합치기·나누기 | 완료 |
+| 8 | 얼굴 가리기 (기기 내 인식) | 완료 |
+| 9 | 맞춤법 검사 (구글 AI) | 완료 |
 
 ## 디자인 규칙
 
@@ -40,6 +43,9 @@
 - `assets/js/files.js`: 파일 종류 알아내기, 사진·PDF 변환, ZIP 만들기
 - `assets/js/file-tool.js`: 파일 여러 개를 받아 처리하는 공용 화면
 - `assets/js/shrink.js`: 사진과 PDF 용량 압축
+- `assets/js/pdf-pages.js`: PDF 쪽을 떼어 새 PDF 로 묶기 (다른 쪽이 숨어 들어가지 않게 링크를 정리함)
+- `assets/js/proofread.js`: 맞춤법 검사의 셈 (글 나누기, 원래 글과 견주어 고칠 곳 찾기)
+- `assets/js/face-worker.js`: 컴퓨터 안에서 얼굴 찾기
 - `assets/js/scenes.js`: 썸네일과 제목 옆에 쓰는 도구 그림
 - `assets/js/install.js`: 앱으로 설치하기, 인터넷 없이 쓸 준비
 - `sw.js`: 받은 파일을 저장해 두고 인터넷이 없을 때 쓰기
@@ -54,4 +60,6 @@
   - [fflate](https://www.npmjs.com/package/fflate) 0.8.4 (MIT)
   - [upng-js](https://www.npmjs.com/package/upng-js) 2.1.0 (MIT)
   - [onnxruntime-web](https://www.npmjs.com/package/onnxruntime-web) 1.31.1 (MIT)
+  - 얼굴 가리기 썸네일(`assets/img/pearl.webp`): 요하네스 베르메르 〈진주 귀걸이를 한 소녀〉, 저작권이 끝난 작품. [위키미디어 공용](https://commons.wikimedia.org/wiki/File:1665_Girl_with_a_Pearl_Earring.jpg)
+  - [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) 2026may (MIT): 얼굴 찾기
   - PaddleOCR 모델 (Apache-2.0): 줄 찾기 PP-OCRv6 tiny, 한국어 인식 PP-OCRv5 mobile. [ONNX로 바꾼 파일](https://huggingface.co/snowfluke/ppu-paddle-ocr-models)을 이름만 바꿔 담음

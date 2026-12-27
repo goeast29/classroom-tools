@@ -9,6 +9,9 @@ window.App = (() => {
     { id: "convert", name: "파일 변환" },
     { id: "compress", name: "용량 압축" },
     { id: "ocr", name: "글자 추출" },
+    { id: "pdf", name: "PDF 합치기·나누기" },
+    { id: "face", name: "얼굴 가리기" },
+    { id: "spell", name: "맞춤법 검사" },
   ];
   const PAGES = [...TOOLS, { id: "settings", name: "설정" }];
 
