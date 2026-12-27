@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>교실 도구</title>
-  <meta name="description" content="QR코드, 단축 URL, 파일 변환 등 교사가 자주 쓰는 기능을 모은 웹 도구입니다.">
+  <meta name="description" content="QR코드, 단축 URL, 파일 변환, 용량 줄이기 등 교사가 자주 쓰는 기능을 모은 웹 도구입니다.">
   <meta name="theme-color" content="#d9ebf0">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/css/style.css">
@@ -14,9 +14,12 @@
   <script src="assets/js/key-vault.js" defer></script>
   <script src="assets/js/short-api.js" defer></script>
   <script src="assets/js/files.js" defer></script>
+  <script src="assets/js/file-tool.js" defer></script>
+  <script src="assets/js/shrink.js" defer></script>
   <script src="assets/js/tools/qr.js" defer></script>
   <script src="assets/js/tools/short.js" defer></script>
   <script src="assets/js/tools/convert.js" defer></script>
+  <script src="assets/js/tools/compress.js" defer></script>
   <script src="assets/js/tools/settings.js" defer></script>
   <script src="assets/js/start.js" defer></script>
 </head>
@@ -98,31 +101,14 @@
 
     <section class="tool" data-view="convert" hidden>
       <h1>파일 변환</h1>
-      <div class="form">
-        <div class="drop" data-cv-drop>
-          <input id="cv-files" data-autofocus type="file" multiple accept="image/*,.heic,.heif,application/pdf,.pdf">
-          <label for="cv-files" class="btn">파일 고르기</label>
-          <p class="drop__or">또는 여기에 끌어다 놓기</p>
-          <p class="hint">JPG, PNG, WebP, HEIC, GIF, BMP, AVIF, PDF</p>
-        </div>
-        <ul class="files" data-cv-list aria-label="고른 파일"></ul>
-        <div class="run" data-cv-tools hidden>
-          <div class="field">
-            <label for="cv-format">바꿀 형식</label>
-            <select id="cv-format">
-              <option value="jpg">JPG</option>
-              <option value="png">PNG</option>
-              <option value="webp">WebP</option>
-              <option value="pdf">PDF</option>
-            </select>
-          </div>
-          <button type="button" class="btn btn--main" data-cv-go>변환하기</button>
-          <button type="button" class="btn" data-cv-clear>모두 빼기</button>
-          <label class="check" data-cv-merge hidden><input type="checkbox" id="cv-merge" checked> PDF 한 개로 합치기</label>
-        </div>
-        <p class="status" data-cv-status role="status"></p>
-        <p class="hint">파일은 이 컴퓨터 안에서만 바뀌고 전송되지 않아요.</p>
-      </div>
+      <p class="safe">변환하는 동안 파일이 인터넷으로 나가지 않아 안전해요.</p>
+      <div data-convert></div>
+    </section>
+
+    <section class="tool" data-view="compress" hidden>
+      <h1>용량 줄이기</h1>
+      <p class="safe">줄이는 동안 파일이 인터넷으로 나가지 않아 안전해요.</p>
+      <div data-compress></div>
     </section>
 
     <section class="tool" data-view="settings" hidden>

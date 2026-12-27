@@ -172,7 +172,7 @@ window.Files = (() => {
   }
 
   return {
-    FileError, sniff, encode, imageTo, imagesToPdf, eachPdfPage, zip, save,
+    FileError, loadScript, loadPdfLib, loadZip, sniff, decode, newCanvas, encode, imageTo, imagesToPdf, eachPdfPage, zip, save,
     baseName: (name) => name.normalize("NFC").replace(/\.[^.]*$/, "") || "파일",
     size: (n) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))}KB` : `${(n / 1024 / 1024).toFixed(1)}MB`),
     // 같은 이름이 있으면 (2), (3)을 붙인다.

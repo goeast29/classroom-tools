@@ -151,9 +151,10 @@ main { padding-block: var(--space-xl) var(--space-2xl); }
 .icon:hover:not(:disabled) { background: color-mix(in oklab, var(--color-ink) 10%, transparent); }
 .icon:disabled { opacity: 0.35; cursor: not-allowed; }
 .icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.run { display: grid; grid-template-columns: 12rem minmax(0, 20rem) auto; justify-content: start; align-items: end; gap: var(--space-sm); }
+.safe { margin: calc(-1 * var(--space-lg)) 0 var(--space-lg); font-weight: 600; }
+.run { display: grid; grid-template-columns: 14rem minmax(0, 20rem) auto; justify-content: start; align-items: end; gap: var(--space-sm); }
 .run .btn { min-height: 60px; }
-.run .check { grid-column: 1 / -1; }
+.run .check { grid-column: 1 / -1; grid-row: 2; }
 
 .big { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: var(--space-lg); border: 0; background: #fff; color: var(--color-ink); }
 .big[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; align-items: center; gap: var(--space-xs); }
@@ -174,7 +175,7 @@ main { padding-block: var(--space-xl) var(--space-2xl); }
   .key { grid-template-columns: 1fr 1fr; }
   .run { grid-template-columns: minmax(0, 1fr) auto; }
   .run .field { grid-column: 1 / -1; }
-  .run .check { grid-row: 2; }
+  .safe { margin: calc(-1 * var(--space-sm)) 0 var(--space-md); }
   .key input { grid-column: 1 / -1; }
   main { padding-block: var(--space-md) var(--space-xl); }
   .home h1, .tool h1 { margin-bottom: var(--space-lg); }
