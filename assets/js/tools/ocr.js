@@ -56,6 +56,10 @@ App.register("ocr", () => {
   function readByGoogle() {
     const control = new AbortController();
     say("구글 AI가 읽는 중…");
+    const clock = document.createElement("span"), began = Date.now();
+    clock.setAttribute("aria-hidden", "true");   // 1초마다 바뀌는 숫자는 소리로 읽지 않는다
+    status.append(clock);
+    const ticking = setInterval(() => { clock.textContent = ` ${Math.floor((Date.now() - began) / 1000)}초`; }, 1000);
     const done = (async () => {
       const scale = Math.min(1, 3000 / Math.max(picture.width, picture.height));
       const canvas = Files.newCanvas(Math.round(picture.width * scale), Math.round(picture.height * scale), true);
@@ -66,7 +70,7 @@ App.register("ocr", () => {
       if (blob.size > 5e6) blob = await Files.encode(canvas, "jpg", 0.9);
       control.signal.throwIfAborted();
       return GeminiApi.read(blob, control.signal);
-    })();
+    })().finally(() => clearInterval(ticking));
     return { done, stop: () => control.abort(Object.assign(new Error("stopped"), { kind: "stopped" })) };
   }
 

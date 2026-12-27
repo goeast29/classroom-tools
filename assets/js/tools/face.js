@@ -10,6 +10,7 @@ App.register("face", () => {
 
   // 사진: { name, kind, blob, width, height, covers: [{ x, y, w, h, on, added }], look(미리보기 그림), state: wait | ready | bad }
   let photos = [], current = null, base = null, turn = 0, saving = false;
+  let asked = false;   // 가리지 않은 사진이 있다고 알렸는지. 알린 뒤에 한 번 더 눌러야 받는다
   let worker = null, jobs = new Map(), sleep = 0, helped = true, warmed = false;
 
   function say(message, isError = false) {
@@ -106,7 +107,10 @@ App.register("face", () => {
 
   function changed(focusAt) { paint(); marks(focusAt); render(); }
 
-  function render() {
+  const uncovered = () => photos.filter((p) => p.state === "ready" && !covered(p));
+
+  function render(keepAsk = false) {
+    if (!keepAsk) asked = false;
     const any = photos.length > 0, ready = photos.filter((p) => p.state === "ready"), waiting = photos.some((p) => p.state === "wait");
     $("empty").hidden = any;
     $("top").hidden = !any;
@@ -131,7 +135,8 @@ App.register("face", () => {
     }));
     $("take-box").hidden = !ready.length;
     take.disabled = waiting || saving;
-    if (!saving) take.textContent = ready.length > 1 ? `모두 받기 (ZIP, ${ready.length}장)` : "사진 받기";
+    $("ask").textContent = asked ? (photos.length > 1 ? `가리지 않은 사진이 ${uncovered().length}장 있어요. 그대로 받을까요?` : "가린 곳이 없어요. 그대로 받을까요?") : "";
+    if (!saving) take.textContent = asked ? "그대로 받기" : ready.length > 1 ? `모두 받기 (ZIP, ${ready.length}장)` : "사진 받기";
     picker.disabled = clear.disabled = $("drop-one").disabled = saving;
   }
 
@@ -214,7 +219,7 @@ App.register("face", () => {
     try {
       const faces = await find(bitmap, ++number);
       helped = warmed = true;
-      photo.covers.unshift(...faces.sort((a, b) => a.x - b.x).map(({ x, y, w, h }) => ({ x, y: y - h * LIFT, w: w * GROW, h: h * GROW, on: true })));
+      photo.covers.unshift(...faces.sort((a, b) => a.x - b.x).map(({ x, y, w, h, lying }) => ({ x, y: lying ? y : y - h * LIFT, w: w * GROW, h: h * GROW, on: true })));
     } catch (e) {
       console.warn("얼굴 찾기 실패", e);
       helped = false;
@@ -303,6 +308,13 @@ App.register("face", () => {
   }
 
   take.addEventListener("click", async () => {
+    // 얼굴이 그대로 나간 것을 모르고 쓰지 않게, 가리지 않은 사진은 먼저 보여주고 묻는다.
+    if (!asked && uncovered().length) {
+      if (covered(current) || current.state !== "ready") await open(uncovered()[0]);
+      asked = true;
+      render(true);
+      return;
+    }
     const ready = photos.filter((p) => p.state === "ready"), used = new Set(), outputs = [];
     saving = true;
     render();
@@ -310,7 +322,7 @@ App.register("face", () => {
       for (const [i, photo] of ready.entries()) {
         take.textContent = ready.length > 1 ? `만드는 중… ${i + 1}/${ready.length}` : "만드는 중…";
         const { format, blob } = await finish(photo);
-        outputs.push({ name: Files.unique(used, `${Files.baseName(photo.name)}_가림`, format), blob });
+        outputs.push({ name: Files.unique(used, Files.baseName(photo.name) + (covered(photo) ? "_가림" : ""), format), blob });
       }
       if (outputs.length === 1) Files.save(outputs[0].blob, outputs[0].name); else Files.save(await Files.zip(outputs), "얼굴 가린 사진.zip");
     } catch (e) {

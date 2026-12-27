@@ -9,6 +9,9 @@ window.Address = {
     const looksLikeSite = !/[\s@]/.test(text.split(/[/?#]/)[0])
       && !/^[a-z][a-z0-9+.-]*:(?!\d)/i.test(text)
       && /^[^/?#:]+\.[^/?#:.\d][^/?#:.]+(:\d+)?([/?#].*)?$/.test(text);
+    // 브라우저는 주소 속 줄바꿈을 지워 두 주소를 하나로 붙여 버린다. 엉뚱한 주소가 되기 전에 막는다.
+    if (hasHttp && /[\r\n]|[\p{L}\p{N}_-]https?:\/\//iu.test(text))
+      return { error: "주소는 한 번에 하나만, 줄을 바꾸지 말고 넣어 주세요." };
     if (!hasHttp && !looksLikeSite) return { isUrl: false, value: text, shown: text, host: "글자" };
     try {
       const url = new URL(hasHttp ? text : `https://${text}`);

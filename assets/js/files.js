@@ -106,6 +106,25 @@ window.Files = (() => {
     return 1;
   }
 
+  // JPG 에서 촬영 위치, 날짜, 기종 같은 정보를 뗀다. 화질은 그대로다. 색을 정하는 정보(APP0, ICC, Adobe)만 남긴다.
+  // 사진 끝에 덧붙은 것(움직이는 사진, 작은 사진)에도 위치가 들어 있어 함께 버린다. 짜임새를 알 수 없으면 null
+  function bareJpeg(b) {
+    const keep = [b.subarray(0, 2)];
+    for (let at = 2; at + 4 <= b.length;) {
+      if (b[at] !== 0xff) return null;
+      const marker = b[at + 1];
+      if (marker === 0xff) { at++; continue; }   // 채움 바이트
+      if (marker === 0xd9) { keep.push(b.subarray(at, at + 2)); return new Blob(keep, { type: MIME.jpg }); }
+      let end = at + 2 + (b[at + 2] << 8 | b[at + 3]);
+      const icc = marker === 0xe2 && String.fromCharCode(...b.subarray(at + 4, at + 15)) === "ICC_PROFILE";
+      if (marker === 0xda) while (end + 1 < b.length && !(b[end] === 0xff && b[end + 1] !== 0 && b[end + 1] !== 0xff && (b[end + 1] < 0xd0 || b[end + 1] > 0xd7))) end++;
+      if (marker < 0xe0 || marker === 0xe0 || marker === 0xee || icc) { if (marker !== 0xfe) keep.push(b.subarray(at, end)); }
+      if (marker === 0xda && b[end + 1] === 0xd9) { keep.push(b.subarray(end, end + 2)); return new Blob(keep, { type: MIME.jpg }); }
+      at = end;
+    }
+    return null;
+  }
+
   // 사진 여러 장을 A4 한 장에 하나씩 담은 PDF 로 만든다.
   async function imagesToPdf(sources, onStep) {
     const { PDFDocument } = await loadPdfLib();
@@ -115,8 +134,9 @@ window.Files = (() => {
       let image = null;
       if (kind === "jpg") {
         const bytes = new Uint8Array(await blob.arrayBuffer());
-        // 회전이 없는 JPG 는 화질 손실 없이 그대로 넣는다.
-        if (jpegOrientation(bytes) === 1) image = await doc.embedJpg(bytes).catch(() => null);
+        // 회전이 없는 JPG 는 화질 손실 없이, 촬영 정보만 떼고 넣는다.
+        const bare = jpegOrientation(bytes) === 1 ? bareJpeg(bytes) : null;
+        if (bare) image = await doc.embedJpg(await bare.arrayBuffer()).catch(() => null);
       }
       image ??= await doc.embedJpg(await (await imageTo(blob, kind, "jpg")).arrayBuffer());
       const [short, long] = [595.28, 841.89];

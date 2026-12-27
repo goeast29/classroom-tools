@@ -121,43 +121,68 @@ App.register("spell", () => {
     return [GeminiApi.PROBLEM[e.kind] || `구글 AI가 검사하지 못했어요. 다시 해 주세요.${e.status ? ` (오류 ${e.status})` : ""}`, true];
   }
 
+  // 멈추기를 누르면 바로 끝나는 기다리기
+  const pause = (ms, signal) => new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener("abort", () => { clearTimeout(timer); resolve(); }, { once: true });
+  });
+
   // 묶음을 한꺼번에 보내고, 답이 오는 대로 보여준다.
+  // 1분에 보낼 수 있는 횟수를 넘으면 풀릴 때까지 기다렸다가 남은 묶음을 이어서 보낸다.
   async function run() {
-    const mine = job = new AbortController(), queue = parts.filter((p) => !p.done), began = Date.now(), clock = el("span", "");
-    let problem = null;
+    const mine = job = new AbortController(), clock = el("span", "");
+    let problem = null, began = Date.now(), until = 0;
     clock.setAttribute("aria-hidden", "true");   // 1초마다 바뀌는 숫자는 소리로 읽지 않는다
-    const tick = () => { const s = Math.floor((Date.now() - began) / 1000); clock.textContent = s < 2 ? "" : ` ${s}초${s >= 8 ? ". 구글 AI가 붐벼서 늦어지고 있어요" : ""}`; };
+    const tick = () => {
+      if (until) { clock.textContent = ` ${Math.max(1, Math.ceil((until - Date.now()) / 1000))}초 뒤에 이어서 검사해요.`; return; }
+      const s = Math.floor((Date.now() - began) / 1000); clock.textContent = s < 2 ? "" : ` ${s}초${s >= 8 ? ". 구글 AI가 붐벼서 늦어지고 있어요" : ""}`;
+    };
     const tell = () => {
       const place = shown ? more.firstElementChild : status, done = parts.filter((p) => p.done).length;
       place.classList.remove("is-error");
-      place.textContent = shown ? `나머지를 검사하는 중… ${done}/${parts.length}` : "검사하는 중…";
+      place.textContent = until ? `무료 횟수가 잠시 찼어요.${shown ? ` ${done}/${parts.length}` : ""}` : shown ? `나머지를 검사하는 중… ${done}/${parts.length}` : "검사하는 중…";
+      tick();
       place.append(clock);
       more.hidden = !shown;
-      more.lastElementChild.hidden = true;
+      more.lastElementChild.textContent = "멈추기";
     };
     const ticking = setInterval(tick, 1000);
     render();
     tell();
-    await Promise.all(queue.map(async (part) => {
-      try {
-        // 묶음이 많으면 두 모델에 나눠 보내 1분에 보낼 수 있는 횟수를 넘지 않게 한다.
-        const some = await Proofread.check(part.pieces, mine.signal, parts.length > 8 ? parts.indexOf(part) : 0);
-        if (job !== mine) return;
-        part.done = true;
-        if (some.length) {
-          fixes = [...fixes, ...some.map((f) => ({ ...f, applied: false, picked: !f.doubt }))].sort((a, b) => a.start - b.start);
-          open();
-        }
-        tell();
-      } catch (e) { if (!problem || problem.kind === "stopped") problem = e; }
-    }));
+    for (let again = 0; ; again++) {
+      problem = null;
+      await Promise.all(parts.filter((p) => !p.done).map(async (part) => {
+        try {
+          // 묶음이 많으면 두 모델에 나눠 보내 1분에 보낼 수 있는 횟수를 넘지 않게 한다.
+          const some = await Proofread.check(part.pieces, mine.signal, parts.length > 8 ? parts.indexOf(part) : 0);
+          if (job !== mine) return;
+          part.done = true;
+          if (some.length) {
+            fixes = [...fixes, ...some.map((f) => ({ ...f, applied: false, picked: !f.doubt }))].sort((a, b) => a.start - b.start);
+            open();
+          }
+          tell();
+        } catch (e) { if (!problem || problem.kind === "stopped" || e.kind === "limit") problem = e; }
+      }));
+      if (job !== mine || mine.signal.aborted || problem?.kind !== "limit" || again >= 2) break;
+      // 구글이 알려 준 만큼, 모르면 처음 보낸 때부터 1분이 지날 때까지 기다린다.
+      const wait = Math.min(65000, Math.max(5000, problem.retry * 1000 || began + 62000 - Date.now()));
+      until = Date.now() + wait;
+      tell();
+      await pause(wait, mine.signal);
+      until = 0;
+      began = Date.now();
+      if (job !== mine) break;
+      if (mine.signal.aborted) { problem = { kind: "stopped" }; break; }
+      tell();
+    }
     clearInterval(ticking);
     if (job !== mine) return;
     job = null;
     const left = parts.some((p) => !p.done), [message, ...how] = problem ? explain(problem) : [""];
     if (shown) {
       more.hidden = !left;
-      more.lastElementChild.hidden = false;
+      more.lastElementChild.textContent = "이어서 검사";
       more.firstElementChild.classList.add("is-error");
       more.firstElementChild.textContent = left ? `글의 일부를 아직 검사하지 못했어요. ${message}` : "";
       say("");
@@ -175,13 +200,21 @@ App.register("spell", () => {
 
   go.addEventListener("click", () => (job ? job.abort() : start()));
   text.addEventListener("input", () => { say(""); render(); });
-  more.lastElementChild.addEventListener("click", () => run());
+  more.lastElementChild.addEventListener("click", () => (job ? job.abort() : run()));
   $("back").addEventListener("click", () => {
     const old = job;
     job = null;
     old?.abort();
     shown = false;
     say("");
+    // 적용한 것을 잃지 않게 고친 글을 이어서 쓴다. 원래 글로도 돌아갈 수 있다.
+    if (fixes.some((f) => f.applied)) {
+      const was = source, undo = el("button", "btn btn--quiet", "원래 글로 바꾸기");
+      undo.type = "button";
+      undo.addEventListener("click", () => { text.value = was; say(""); render(); text.focus(); });
+      text.value = result();
+      status.append("적용한 내용이 들어간 글이에요. ", undo);
+    }
     render();
     text.focus();
   });

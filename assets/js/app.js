@@ -93,6 +93,12 @@ window.App = (() => {
       drawMenus();
       const wanted = location.hash.replace(/^#\/?/, "");
       show(PAGES.some((p) => p.id === wanted) ? wanted : "home", false);
+      // 파일을 받지 않는 화면에 놓아도 브라우저가 그 파일을 열어 교실 도구를 닫지 않게 한다.
+      for (const kind of ["dragover", "drop"]) addEventListener(kind, (e) => {
+        if (!e.dataTransfer?.types.includes("Files")) return;
+        e.preventDefault();
+        if (!document.querySelector("[data-view]:not([hidden]) .drop")) e.dataTransfer.dropEffect = "none";
+      });
       addEventListener("hashchange", () => { if (location.hash !== "#main") go(); });
     },
 
