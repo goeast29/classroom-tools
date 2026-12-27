@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>교실 도구</title>
+  <meta name="description" content="QR코드, 단축 URL 등 교사가 자주 쓰는 기능을 모은 웹 도구입니다.">
+  <meta name="theme-color" content="#d9ebf0">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script src="assets/js/app.js" defer></script>
+  <script src="assets/vendor/qrcode-generator-2.0.4.js" defer></script>
+  <script src="assets/js/qr-panel.js" defer></script>
+  <script src="assets/js/key-vault.js" defer></script>
+  <script src="assets/js/short-api.js" defer></script>
+  <script src="assets/js/tools/qr.js" defer></script>
+  <script src="assets/js/tools/short.js" defer></script>
+  <script src="assets/js/tools/settings.js" defer></script>
+  <script src="assets/js/start.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">본문으로 바로 가기</a>
+  <header class="bar"><div class="wrap">
+    <a class="bar__name" href="#/">교실 도구</a>
+    <nav aria-label="주 메뉴"><a class="only-small" href="#/">모든 도구</a><span class="bar__tools" data-nav></span><a href="#/settings">설정</a></nav>
+  </div></header>
+
+  <main id="main" class="wrap" tabindex="-1">
+    <noscript><p>이 도구를 쓰려면 브라우저에서 자바스크립트를 켜 주세요.</p></noscript>
+
+    <section class="home" data-view="home" hidden>
+      <h1>어떤 도구가 필요하세요?</h1>
+      <ul class="tools" data-tools></ul>
+    </section>
+
+    <section class="tool" data-view="qr" hidden>
+      <h1>QR코드 만들기</h1>
+      <div class="split">
+        <div class="form">
+          <div class="field">
+            <label for="qr-input">웹 주소</label>
+            <input id="qr-input" data-autofocus type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: padlet.com/우리반" aria-describedby="qr-note">
+            <p class="note" id="qr-note" aria-live="polite"></p>
+          </div>
+          <p class="hint">입력한 주소는 이 브라우저 안에서만 처리되고, 다른 곳으로 전송되지 않아요.</p>
+        </div>
+        <div data-qr-panel></div>
+      </div>
+    </section>
+
+    <section class="tool" data-view="short" hidden>
+      <h1>단축 URL 만들기</h1>
+      <div class="split">
+        <div class="form">
+          <form class="form" data-short-form novalidate>
+            <p class="loaded" data-short-loaded role="status"></p>
+            <p class="notice" data-short-no-key hidden>저장된 키가 없어서 임시 주소로 만들어요. 24시간에 3개까지 만들 수 있고, 기간이 지나면 열리지 않아요. <a href="#/settings">설정에서 키 넣기</a></p>
+            <div class="field">
+              <label for="short-url">줄일 주소</label>
+              <input id="short-url" data-autofocus type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: https://docs.google.com/forms/…" aria-describedby="short-url-note">
+              <p class="note" id="short-url-note" aria-live="polite"></p>
+            </div>
+            <div class="field">
+              <label for="short-name">원하는 이름</label>
+              <div class="prefixed">
+                <span data-short-prefix>숏.한국/</span>
+                <input id="short-name" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: 학부모설문" aria-describedby="short-name-note">
+              </div>
+              <p class="note" id="short-name-note" aria-live="polite">비워 두면 자동으로 정해져요.</p>
+            </div>
+            <div class="field field--short">
+              <label for="short-expire">사용 기간</label>
+              <select id="short-expire">
+                <option value="">계속 유지</option>
+                <option value="24h">24시간</option>
+                <option value="48h">48시간</option>
+                <option value="1week">1주일</option>
+                <option value="1month">1개월</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn--main">짧은 주소 만들기</button>
+            <p class="status is-error" data-short-problem role="alert"></p>
+          </form>
+          <div class="result" data-short-result aria-live="polite" hidden>
+            <h2>만들어진 주소</h2>
+            <a class="result__link" data-short-link target="_blank" rel="noopener"></a>
+            <p class="result__from" data-short-from></p>
+            <p data-short-until></p>
+            <div class="result__do"><button type="button" class="btn" data-short-copy>주소 복사</button><span data-short-copy-status role="status"></span></div>
+          </div>
+          <p class="hint">줄일 주소와 이름은 숏.한국으로 전송돼요. 만든 주소는 누구나 열 수 있어요.</p>
+        </div>
+        <div data-short-panel></div>
+      </div>
+    </section>
+
+    <section class="tool" data-view="settings" hidden>
+      <h1>설정</h1>
+      <div class="form form--narrow">
+        <h2>숏.한국 연결</h2>
+        <p>숏.한국에 로그인한 뒤 프로필에서 만든 API 키를 넣으면, 본인 코드 아래에 계속 쓸 수 있는 주소를 만들 수 있어요. <a href="https://xn--0p4b.xn--3e0b707e/" target="_blank" rel="noopener">숏.한국 열기</a></p>
+        <div class="saved" data-key-saved hidden>
+          <dl>
+            <div><dt>저장된 키</dt><dd data-key-tail></dd></div>
+            <div><dt>내 주소</dt><dd data-key-code></dd></div>
+          </dl>
+          <button type="button" class="btn" data-key-forget>키 지우기</button>
+        </div>
+        <form class="field" data-key-form novalidate>
+          <label for="key-input">API 키</label>
+          <div class="key">
+            <input id="key-input" class="secret" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk_short_…" aria-describedby="key-note">
+            <button type="button" class="btn" data-key-show>보기</button>
+            <button type="submit" class="btn btn--main">저장</button>
+          </div>
+          <label class="check"><input type="checkbox" id="key-also" checked> Chrome 비밀번호 관리자에도 저장하기</label>
+          <p class="note" id="key-note" aria-live="polite"></p>
+        </form>
+        <p class="hint">키는 이 사이트의 서버나 만든 사람에게 전송되지 않아요. 주소를 만들 때 숏.한국에만 보내요.</p>
+
+        <h2 class="next">다른 컴퓨터에서도 쓰기</h2>
+        <p>키를 Chrome 비밀번호 관리자에 저장해 두면 쿠키나 접속 기록을 지워도 남고, 집과 학교에서 키를 다시 붙여넣지 않아도 돼요.</p>
+        <ol class="steps">
+          <li>아래 ‘Chrome에 키 저장하기’를 누르고, Chrome이 물으면 ‘저장’을 누르세요.</li>
+          <li>다른 컴퓨터의 Chrome에 같은 구글 계정으로 로그인하고 동기화를 켜세요.</li>
+          <li>그 컴퓨터에서 단축 URL을 열면 키를 불러와요. 계정을 고르는 창이 나오면 ‘교실 도구’를 고르세요.</li>
+        </ol>
+        <div class="row">
+          <button type="button" class="btn" data-chrome-save>Chrome에 키 저장하기</button>
+          <button type="button" class="btn" data-chrome-load>Chrome에서 불러오기</button>
+        </div>
+        <p class="note" data-chrome-note role="status"></p>
+        <ul class="tips">
+          <li>교실 컴퓨터처럼 여럿이 쓰는 곳에서는 Chrome에 저장하지 말고, 다 쓴 뒤 ‘키 지우기’를 누르세요.</li>
+          <li>인터넷 사용 기록을 지울 때 ‘비밀번호’ 항목이 보이면 빼고 지우세요. 요즘 Chrome에는 이 항목이 없어서 그냥 지워도 돼요.</li>
+          <li>Chrome에 저장한 키는 주소창에 chrome://password-manager 를 넣으면 보거나 지울 수 있어요.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="big" data-big aria-label="QR코드 크게 보기">
+    <button type="button" class="btn big__close">닫기</button>
+    <canvas role="img"></canvas>
+    <p class="big__text"></p>
+  </dialog>
+</body>
+</html>

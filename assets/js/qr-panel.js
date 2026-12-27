@@ -1,0 +1,145 @@
+// 여러 도구가 함께 쓰는 부품: 주소 읽기(Address)와 QR코드 상자(QrPanel)
+
+window.Address = {
+  // 입력값을 읽는다. 결과: null(빈칸) | { error } | { isUrl, value(담을 값), shown(보여줄 값), host, addedHttps }
+  read(raw) {
+    const text = raw.trim();
+    if (!text) return null;
+    const hasHttp = /^https?:/i.test(text);
+    const looksLikeSite = !/[\s@]/.test(text.split(/[/?#]/)[0])
+      && !/^[a-z][a-z0-9+.-]*:(?!\d)/i.test(text)
+      && /^[^/?#:]+\.[^/?#:.\d][^/?#:.]+(:\d+)?([/?#].*)?$/.test(text);
+    if (!hasHttp && !looksLikeSite) return { isUrl: false, value: text, shown: text, host: "글자" };
+    try {
+      const url = new URL(hasHttp ? text : `https://${text}`);
+      if (/%20/.test(url.hostname)) throw new Error("도메인에 빈칸");
+      // 한글 주소는 어떤 QR 앱에서도 열리도록 표준 형태(url.href)로 담는다.
+      return { isUrl: true, value: url.href, shown: text, addedHttps: !hasHttp,
+        host: text.replace(/^https?:\/\//i, "").split(/[/?#]/)[0] };
+    } catch {
+      return { error: "주소 형식이 맞지 않아요. 빈칸이나 빠진 글자가 없는지 확인해 주세요." };
+    }
+  },
+};
+
+window.QrPanel = (() => {
+  const IMAGE_SIZE = 1024;   // 저장되는 이미지의 최대 가로세로 크기(px)
+  const QUIET = 4;           // QR 규격이 요구하는 바깥 여백(칸)
+  const DENSE = 57;          // 이보다 칸이 많으면 멀리서 찍기 어려움
+
+  qrcode.stringToBytes = (s) => Array.from(new TextEncoder().encode(s));
+
+  function encode(value) {
+    for (const level of ["M", "L"]) {
+      try {
+        const qr = qrcode(0, level);
+        qr.addData(value, "Byte");
+        qr.make();
+        return qr;
+      } catch { /* 용량을 넘으면 다음 단계로 */ }
+    }
+    return null;
+  }
+
+  function draw(target, qr, label) {
+    const count = qr.getModuleCount();
+    const total = count + QUIET * 2;
+    const cell = Math.floor(IMAGE_SIZE / total);
+    target.width = target.height = cell * total;
+    target.setAttribute("aria-label", label);
+    const ctx = target.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, target.width, target.height);
+    ctx.fillStyle = "#000";
+    for (let r = 0; r < count; r++)
+      for (let c = 0; c < count; c++)
+        if (qr.isDark(r, c)) ctx.fillRect((c + QUIET) * cell, (r + QUIET) * cell, cell, cell);
+  }
+
+  // 크게 보기 창은 하나를 함께 쓴다.
+  const dialog = document.querySelector("[data-big]");
+  dialog.querySelector("button").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => { if (document.fullscreenElement) document.exitFullscreen(); });
+  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && dialog.open) dialog.close(); });
+
+  function openBig({ qr, shown }) {
+    draw(dialog.querySelector("canvas"), qr, `${shown} QR코드`);
+    dialog.querySelector("p").textContent = shown.replace(/^https?:\/\//i, "");
+    // 먼저 창 안에서 크게 띄우고, 되는 기기에서는 전체 화면으로 넓힌다. (dialog 자체는 전체 화면이 될 수 없다)
+    dialog.showModal();
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  }
+
+  function create(box, emptyText) {
+    box.classList.add("panel");
+    box.innerHTML = `
+      <div class="sheet is-empty">
+        <p class="sheet__empty"></p>
+        <canvas role="img" hidden></canvas>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn--main" data-do="save" disabled>PNG로 저장</button>
+        <button type="button" class="btn" data-do="copy" disabled>이미지 복사</button>
+        <button type="button" class="btn" data-do="big" disabled>크게 보기</button>
+      </div>
+      <p class="status" role="status"></p>`;
+    const sheet = box.querySelector(".sheet"), empty = box.querySelector(".sheet__empty");
+    const canvas = box.querySelector("canvas"), status = box.querySelector(".status");
+    const buttons = box.querySelectorAll("button");
+    empty.textContent = emptyText;
+    let current = null;
+
+    function say(message, isError = false) {
+      status.textContent = message;
+      status.classList.toggle("is-error", isError);
+    }
+
+    const toBlob = () => new Promise((resolve, reject) =>
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("이미지 생성 실패"))), "image/png"));
+
+    const actions = {
+      async save() {
+        try {
+          const url = URL.createObjectURL(await toBlob());
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `QR_${current.fileName.replace(/[\\/:*?"<>|]/g, "_")}.png`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+          say(`${a.download} 파일로 저장했어요.`);
+        } catch {
+          say("저장하지 못했어요. QR코드를 마우스 오른쪽 단추로 눌러 저장해 주세요.", true);
+        }
+      },
+      async copy() {
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": toBlob() })]);
+          say("복사했어요. 문서에 붙여넣으세요.");
+        } catch {
+          say("이 브라우저에서는 복사할 수 없어요. PNG로 저장해 주세요.", true);
+        }
+      },
+      big() { openBig(current); },
+    };
+    buttons.forEach((b) => b.addEventListener("click", actions[b.dataset.do]));
+
+    return {
+      // item: { value, shown, fileName } 또는 null(비우기). 결과: "ok" | "dense" | "too-long" | "empty"
+      set(item) {
+        const qr = item && encode(item.value);
+        current = qr ? { ...item, qr } : null;
+        canvas.hidden = !current;
+        empty.hidden = Boolean(current);
+        sheet.classList.toggle("is-empty", !current);
+        buttons.forEach((b) => { b.disabled = !current; });
+        say("");
+        if (!item) return "empty";
+        if (!qr) return "too-long";
+        draw(canvas, qr, `${item.shown} QR코드`);
+        return qr.getModuleCount() >= DENSE ? "dense" : "ok";
+      },
+    };
+  }
+
+  return { create };
+})();
