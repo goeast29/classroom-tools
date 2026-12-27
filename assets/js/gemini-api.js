@@ -20,7 +20,7 @@ window.GeminiApi = (() => {
       response = await fetch(`${BASE}/${path}`, {
         ...options,
         headers: { "x-goog-api-key": key, ...(options.body && { "Content-Type": "application/json" }) },
-        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(wait)]) : AbortSignal.timeout(wait),
+        signal: signal && AbortSignal.any ? AbortSignal.any([signal, AbortSignal.timeout(wait)]) : AbortSignal.timeout(wait),
       });
       body = await response.json().catch((e) => { if (e.name === "SyntaxError") return null; throw e; });
     } catch (e) {

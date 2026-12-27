@@ -11,7 +11,7 @@
 | 3 | 파일 변환 (이미지, PDF, HEIC) | 완료 |
 | 4 | 용량 줄이기 (이미지, PDF) | 완료 |
 | 5 | 글자 추출 (기기 내 인식, Gemini API) | 완료 |
-| 6 | 앱으로 설치, GitHub Pages 배포 | 준비 중 |
+| 6 | 앱으로 설치, 인터넷 없이 쓰기, GitHub Pages 배포 | 완료 |
 
 ## 지킬 것
 
@@ -32,8 +32,12 @@
 - `assets/js/files.js`: 파일 종류 알아내기, 사진·PDF 변환, ZIP 만들기
 - `assets/js/file-tool.js`: 파일 여러 개를 받아 처리하는 공용 화면
 - `assets/js/shrink.js`: 사진과 PDF 용량 줄이기
+- `assets/js/install.js`: 앱으로 설치하기, 인터넷 없이 쓸 준비
+- `sw.js`: 받은 파일을 저장해 두고 인터넷이 없을 때 쓰기
+- `manifest.webmanifest`, `assets/icons/`: 앱 이름과 아이콘
 - `assets/js/tools/`: 도구마다 파일 하나
-- `assets/vendor/`: 외부 라이브러리 (수정하지 않은 원본)
+- `assets/vendor/`: 외부 라이브러리 (수정하지 않은 원본). 이 폴더를 바꾸면 `sw.js`의 `VENDOR` 숫자를 올리고 `files.json`(인터넷 없이 쓸 때 받을 파일 목록)을 고칩니다.
+  - [SUIT](https://github.com/sun-typeface/SUIT) 2.0.5 (OFL-1.1)
   - [qrcode-generator](https://www.npmjs.com/package/qrcode-generator) 2.0.4 (MIT)
   - [heic-to](https://www.npmjs.com/package/heic-to) 1.6.7 (LGPL-3.0)
   - [pdfjs-dist](https://www.npmjs.com/package/pdfjs-dist) 6.5.438 (Apache-2.0)

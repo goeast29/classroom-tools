@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>교실 도구</title>
   <meta name="description" content="QR코드, 단축 URL, 파일 변환, 용량 줄이기, 글자 추출 등 교사가 자주 쓰는 기능을 모은 웹 도구입니다.">
-  <meta name="theme-color" content="#d9ebf0">
+  <meta name="theme-color" content="#d6edf2">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icons/apple-180.png">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/css/style.css">
   <script src="assets/js/app.js" defer></script>
@@ -18,6 +20,7 @@
   <script src="assets/js/files.js" defer></script>
   <script src="assets/js/file-tool.js" defer></script>
   <script src="assets/js/shrink.js" defer></script>
+  <script src="assets/js/install.js" defer></script>
   <script src="assets/js/tools/qr.js" defer></script>
   <script src="assets/js/tools/short.js" defer></script>
   <script src="assets/js/tools/convert.js" defer></script>
@@ -39,6 +42,7 @@
     <section class="home" data-view="home" hidden>
       <h1>어떤 도구가 필요하세요?</h1>
       <ul class="tools" data-tools></ul>
+      <button type="button" class="btn home__install" data-install hidden>앱으로 설치</button>
     </section>
 
     <section class="tool" data-view="qr" hidden>
@@ -121,7 +125,7 @@
         <div class="form">
           <fieldset class="ways" data-ocr-ways hidden>
             <legend>읽는 방법</legend>
-            <label><input type="radio" name="ocr-way" value="here" checked> 이 컴퓨터에서</label>
+            <label><input type="radio" name="ocr-way" value="here" checked> 이 기기에서</label>
             <label><input type="radio" name="ocr-way" value="google"> 구글 AI로</label>
           </fieldset>
           <div class="drop" data-ocr-drop>
@@ -158,6 +162,15 @@
         </div>
         <p class="note" data-chrome-note role="status"></p>
         <p class="hint">여럿이 쓰는 컴퓨터에서는 저장하지 마세요.</p>
+
+        <h2 class="next">앱으로 설치</h2>
+        <button type="button" class="btn" data-install hidden>앱으로 설치</button>
+        <p class="note" data-install-note></p>
+
+        <h2 class="next">인터넷 없이 쓰기</h2>
+        <p>단축 URL과 구글 AI는 인터넷이 필요해요.</p>
+        <button type="button" class="btn" data-offline hidden>모두 내려받기 (약 40MB)</button>
+        <p class="note" data-offline-note role="status"></p>
       </div>
     </section>
   </main>

@@ -1,5 +1,5 @@
 /* 교실 도구. 색과 글꼴은 goeast29.github.io 와 같은 값을 씁니다. */
-@import url("https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css");
+@font-face { font-family: "SUIT Variable"; font-weight: 100 900; font-display: swap; src: url("../vendor/suit/SUIT-Variable.woff2") format("woff2"); }
 
 :root {
   color-scheme: light;
@@ -39,7 +39,8 @@ main:focus { outline: none; }
 .bar__name { font-size: var(--text-lg); font-weight: 700; letter-spacing: -0.03em; }
 .bar nav, .bar__tools { display: flex; gap: var(--space-lg); }
 .bar .only-small { display: none; }
-.bar nav a { font-weight: 600; }
+.bar nav a { justify-content: center; min-width: 44px; font-weight: 600; }
+.bar nav > a:last-child { margin-inline: -7px; }   /* 누르는 곳만 넓히고 글자는 끝에 맞춘다 */
 .bar nav a:hover, .bar nav a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.45em; }
 
 main { padding-block: var(--space-xl) var(--space-2xl); }
@@ -61,9 +62,11 @@ main { padding-block: var(--space-xl) var(--space-2xl); }
 .tools h2 a:focus-visible { outline: none; }
 .tools h2 a:focus-visible::after { outline: 2px solid var(--color-ink); outline-offset: -2px; }
 
+.home__install { margin-top: var(--space-lg); }
+
 /* 공통 부품 */
 .tool h1 { margin-bottom: var(--space-xl); }
-.field { display: grid; gap: var(--space-xs); }
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); }
 .field label { font-weight: 700; }
 .field input, .field select { width: 100%; min-width: 0; min-height: 60px; padding: 0 var(--space-lg); border: 1px solid var(--color-ink); border-radius: var(--radius-pill); background: var(--color-foam); font-size: var(--text-lg); }
 .field input::placeholder { color: var(--color-ink-2); opacity: 1; }
@@ -79,7 +82,7 @@ main { padding-block: var(--space-xl) var(--space-2xl); }
 .prefixed:focus-within { outline: 2px solid var(--color-ink); outline-offset: 3px; }
 .notice { padding: var(--space-md) var(--space-lg); border: 1px solid var(--color-line); border-radius: var(--radius-sheet); }
 .notice a, .status a { font-weight: 700; white-space: nowrap; }
-.form { display: grid; gap: var(--space-md); }
+.form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
 .form--narrow { max-width: 44rem; }
 .form .btn--main { min-height: 56px; }
 .hint { max-width: 34em; color: var(--color-ink-2); font-size: var(--text-sm); }
@@ -123,6 +126,7 @@ main { padding-block: var(--space-xl) var(--space-2xl); }
 
 /* 설정 */
 .form--narrow h2 { font-size: var(--text-xl); }
+.form--narrow > .btn { justify-self: start; }
 .form--narrow .note { min-height: 0; }
 .form--narrow .note:empty { margin-top: calc(-1 * var(--space-md)); }
 .saved { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md); }

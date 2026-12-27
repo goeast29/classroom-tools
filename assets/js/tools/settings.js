@@ -145,6 +145,7 @@ App.register("settings", () => {
   return async () => {
     boxes.forEach((b) => b.reset());
     render();
+    Install.refresh();
     const found = Object.values(await Keys.autoRestore(sayChoose));
     if (found.includes("ok")) { render(); sayChrome("키를 불러왔어요."); }
     else sayChrome(KeyVault.supported ? "" : KeyVault.whyNot);
