@@ -2,7 +2,7 @@
   "id": "./",
   "name": "교실 도구",
   "short_name": "교실 도구",
-  "description": "QR코드, 단축 URL, 파일 변환, 용량 줄이기, 글자 추출",
+  "description": "QR코드, 주소 단축, 파일 변환, 용량 압축, 글자 추출",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
@@ -17,8 +17,8 @@
   "shortcuts": [
     { "name": "글자 추출", "url": "./#/ocr" },
     { "name": "QR코드", "url": "./#/qr" },
-    { "name": "단축 URL", "url": "./#/short" },
+    { "name": "주소 단축", "url": "./#/short" },
     { "name": "파일 변환", "url": "./#/convert" },
-    { "name": "용량 줄이기", "url": "./#/compress" }
+    { "name": "용량 압축", "url": "./#/compress" }
   ]
 }

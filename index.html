@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>교실 도구</title>
-  <meta name="description" content="QR코드, 단축 URL, 파일 변환, 용량 줄이기, 글자 추출 등 교사가 자주 쓰는 기능을 모은 웹 도구입니다.">
+  <meta name="description" content="QR코드, 주소 단축, 파일 변환, 용량 압축, 글자 추출 등 교사가 자주 쓰는 기능을 모은 웹 도구입니다.">
   <meta name="theme-color" content="#ebf6f9">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="assets/icons/apple-180.png">
@@ -50,7 +50,7 @@
       <div class="head">
         <div class="head__pic" data-scene="qr"></div>
         <div>
-          <h1>QR코드 만들기</h1>
+          <h1>QR코드</h1>
           <p class="safe"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg><span>입력한 주소는 인터넷으로 나가지 않아요.</span></p>
         </div>
       </div>
@@ -70,7 +70,7 @@
       <div class="head">
         <div class="head__pic" data-scene="short"></div>
         <div>
-          <h1>단축 URL 만들기</h1>
+          <h1>주소 단축</h1>
           <p class="safe"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg><span>줄일 주소와 이름은 숏.한국으로 전송돼요. 만든 주소는 누구나 열 수 있어요.</span></p>
         </div>
       </div>
@@ -134,8 +134,8 @@
       <div class="head">
         <div class="head__pic" data-scene="compress"></div>
         <div>
-          <h1>용량 줄이기</h1>
-          <p class="safe"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg><span>줄이는 동안 파일이 인터넷으로 나가지 않아 안전해요.</span></p>
+          <h1>용량 압축</h1>
+          <p class="safe"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg><span>압축하는 동안 파일이 인터넷으로 나가지 않아 안전해요.</span></p>
         </div>
       </div>
       <div class="work" data-compress></div>
@@ -191,7 +191,7 @@
       <div class="groups">
         <p class="note groups__note" data-chrome-note role="status"></p>
         <section class="group">
-          <div class="group__text"><h2>숏.한국 API 키</h2><p>내 이름이 들어간 단축 URL을 만들어요.</p></div>
+          <div class="group__text"><h2>숏.한국 API 키</h2><p>내 이름이 들어간 짧은 주소를 만들어요.</p></div>
           <div class="group__body" data-key-short></div>
         </section>
         <section class="group">
@@ -210,7 +210,7 @@
           </div>
         </section>
         <section class="group">
-          <div class="group__text"><h2>인터넷 없이 쓰기</h2><p>단축 URL과 구글 AI는 인터넷이 필요해요.</p></div>
+          <div class="group__text"><h2>인터넷 없이 쓰기</h2><p>주소 단축과 구글 AI는 인터넷이 필요해요.</p></div>
           <div class="group__body">
             <button type="button" class="btn" data-offline hidden>모두 내려받기 (약 40MB)</button>
             <p class="note" data-offline-note role="status"></p>
@@ -222,7 +222,7 @@
 
   <footer class="foot wrap">
     <button type="button" class="btn btn--quiet" data-install hidden>앱으로 설치</button>
-    <a class="btn btn--quiet" href="https://goeast29.github.io/" target="_blank" rel="noopener">제작자 웹사이트<svg class="ico" aria-hidden="true"><use href="#i-out"/></svg></a>
+    <a class="btn btn--quiet" href="https://goeast29.github.io/" target="_blank" rel="noopener">만든 사람<svg class="ico" aria-hidden="true"><use href="#i-out"/></svg></a>
   </footer>
 
   <dialog class="big" data-big aria-label="QR코드 크게 보기">

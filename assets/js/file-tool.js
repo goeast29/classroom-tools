@@ -1,4 +1,4 @@
-// 파일을 여러 개 받아 처리하는 도구(변환, 용량 줄이기)가 함께 쓰는 화면.
+// 파일을 여러 개 받아 처리하는 도구(파일 변환, 용량 압축)가 함께 쓰는 화면.
 // FileTool.create(상자, 설정) 의 설정:
 //   id, controls(고르는 칸 HTML), action(실행 단추 글), formats(안내 글), accepts(kind)
 //   run(item, { used, step, stopped }) → [{ name, blob }]    파일 하나 처리. item.result 에 결과 글을 넣을 수 있다.

@@ -5,9 +5,9 @@
 window.App = (() => {
   const TOOLS = [
     { id: "qr", name: "QR코드" },
-    { id: "short", name: "단축 URL" },
+    { id: "short", name: "주소 단축" },
     { id: "convert", name: "파일 변환" },
-    { id: "compress", name: "용량 줄이기" },
+    { id: "compress", name: "용량 압축" },
     { id: "ocr", name: "글자 추출" },
   ];
   const PAGES = [...TOOLS, { id: "settings", name: "설정" }];
@@ -15,6 +15,7 @@ window.App = (() => {
   const starters = {};
   const onShow = {};
   let current = "home", target = "home";   // 지금 보이는 화면, 마지막으로 열기로 한 화면
+  let pressed = null;                      // 방금 누른 썸네일
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
   function drawMenus() {
@@ -23,6 +24,7 @@ window.App = (() => {
       <li><a class="thumb scene scene--${t.id}" href="#/${t.id}"><span class="thumb__name">${t.name}</span>${Scenes.html(t.id)}</a></li>`).join("");
     document.querySelectorAll(".thumb").forEach((thumb) => {
       thumb.addEventListener("pointerenter", (e) => { if (e.pointerType !== "touch") play(thumb); });
+      thumb.addEventListener("click", (e) => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) pressed = thumb; });
       thumb.addEventListener("focus", () => { if (thumb.matches(":focus-visible")) play(thumb); });
     });
     document.querySelectorAll("[data-scene]").forEach((box) => {
@@ -41,9 +43,6 @@ window.App = (() => {
     await Promise.allSettled(thumb.querySelector("svg").getAnimations({ subtree: true }).map((a) => a.finished));
     thumb.classList.remove("is-playing");
   }
-
-  // 화면이 바뀔 때 이어져 보일 그림: 첫 화면에서는 썸네일, 도구 화면에서는 제목 옆 그림
-  const picture = (view, tool) => (view === "home" ? document.querySelector(`.thumb[href="#/${tool}"]`) : document.querySelector(`[data-scene="${view}"]`));
 
   function show(id, moveFocus) {
     const page = PAGES.find((p) => p.id === id);
@@ -67,22 +66,21 @@ window.App = (() => {
   }
 
   function go() {
-    const wanted = location.hash.replace(/^#\/?/, ""), before = current;
-    const id = PAGES.some((p) => p.id === wanted) ? wanted : "home";
+    const wanted = location.hash.replace(/^#\/?/, "");
+    const id = PAGES.some((p) => p.id === wanted) ? wanted : "home", from = pressed;
     target = id;
-    // 첫 화면과 도구 사이를 오갈 때만 그림이 이어진다.
-    const from = picture(before, id), linked = (before === "home") !== (id === "home") && from;
-    if (!linked || !document.startViewTransition || calm.matches) { show(id, true); return; }
+    pressed = null;
+    // 썸네일을 눌러 들어갈 때만 그림이 제목 옆으로 이어진다. 메뉴와 뒤로는 바로 바뀐다.
+    if (from?.hash !== `#/${id}` || current !== "home" || !document.startViewTransition || calm.matches) { show(id, true); return; }
     from.style.viewTransitionName = "scene";
-    let to;
+    const to = document.querySelector(`[data-scene="${id}"]`);
     const change = document.startViewTransition(() => {
       from.style.viewTransitionName = "";
       if (target !== id) return;   // 그사이 다른 화면을 열었으면 그 화면을 덮지 않는다
       show(id, true);
-      to = picture(id, before);
-      if (to) to.style.viewTransitionName = "scene";
+      to.style.viewTransitionName = "scene";
     });
-    change.finished.catch(() => {}).finally(() => { if (to) to.style.viewTransitionName = ""; });
+    change.finished.catch(() => {}).finally(() => { to.style.viewTransitionName = ""; });
     change.ready.catch(() => {});   // 전환 도중 다른 화면을 열면 건너뛴다
   }
 

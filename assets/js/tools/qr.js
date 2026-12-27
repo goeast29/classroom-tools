@@ -1,4 +1,4 @@
-// QR코드 만들기
+// QR코드
 App.register("qr", () => {
   const input = document.getElementById("qr-input"), note = document.getElementById("qr-note");
   const panel = QrPanel.create(document.querySelector("[data-qr-panel]"), "QR코드가 여기에 나타나요");

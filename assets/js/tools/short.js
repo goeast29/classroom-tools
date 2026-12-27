@@ -1,4 +1,4 @@
-// 단축 URL 만들기 (숏.한국)
+// 주소 단축 (숏.한국)
 App.register("short", () => {
   const $ = (name) => document.querySelector(`[data-short-${name}]`);
   const form = $("form"), submit = form.querySelector("[type=submit]");

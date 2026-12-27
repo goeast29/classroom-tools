@@ -70,7 +70,7 @@ window.QrPanel = (() => {
     document.documentElement.requestFullscreen?.().catch(() => {});
   }
 
-  // options.quiet: 더 중요한 단추가 옆에 있을 때(단축 URL) 저장 단추를 눈에 덜 띄게 한다.
+  // options.quiet: 더 중요한 단추가 옆에 있을 때(주소 단축) 저장 단추를 눈에 덜 띄게 한다.
   function create(box, emptyText, options = {}) {
     box.innerHTML = `
       <p class="empty"></p>

@@ -31,22 +31,30 @@ window.Shrink = (() => {
     return true;
   }
 
-  // 결과: { blob, ext } 또는 null
-  async function image(file, kind, level) {
-    const { side, quality } = LEVELS[level].image;
-    const bitmap = await Files.decode(file, kind);
-    const canvas = fit(bitmap, bitmap.width, bitmap.height, side, false);
-    bitmap.close();
-    const tries = [];
-    if (kind === "webp") tries.push({ blob: await Files.encode(canvas, "webp", quality), ext: "webp" });
-    else {
-      const opaque = kind === "jpg" || isOpaque(canvas);
-      if (opaque) tries.push({ blob: await Files.encode(canvas, "jpg", quality), ext: "jpg" });
-      if (kind === "png" || !opaque) tries.push({ blob: await smallPng(canvas), ext: "png" });
-    }
-    canvas.width = canvas.height = 0;
-    const best = tries.sort((a, b) => a.blob.size - b.blob.size)[0];
-    return best.blob.size < file.size ? best : null;
+  const pause = () => new Promise((resolve) => setTimeout(resolve));   // 화면이 멈추지 않게 틈을 준다
+
+  // 사진은 한 번만 읽고 세 단계를 모두 만든다. 결과: { low, mid, high }, 저마다 { blob, ext } 또는 null
+  async function image(file, kind, stopped) {
+    const bitmap = await Files.decode(file, kind), results = {}, pngs = {};
+    try {
+      let opaque = kind === "jpg" || null;
+      for (const [level, { image: { side, quality } }] of Object.entries(LEVELS)) {
+        await pause();
+        stopped();
+        const canvas = fit(bitmap, bitmap.width, bitmap.height, side, false), tries = [];
+        if (kind === "webp") tries.push({ blob: await Files.encode(canvas, "webp", quality), ext: "webp" });
+        else {
+          opaque ??= isOpaque(canvas);
+          if (opaque) tries.push({ blob: await Files.encode(canvas, "jpg", quality), ext: "jpg" });
+          // 색을 줄인 PNG 는 크기가 같으면 결과도 같으므로 다시 만들지 않는다.
+          if (kind === "png" || !opaque) tries.push({ blob: pngs[canvas.width] ??= await smallPng(canvas), ext: "png" });
+        }
+        canvas.width = canvas.height = 0;
+        const best = tries.sort((a, b) => a.blob.size - b.blob.size)[0];
+        results[level] = best.blob.size < file.size ? best : null;
+      }
+    } finally { bitmap.close(); }
+    return results;
   }
 
   // ---- PDF: 글자와 그림은 그대로 두고, 안에 든 사진만 다시 압축한다. ----
@@ -225,7 +233,7 @@ window.Shrink = (() => {
       let next = null;
       try { next = await recompress(object); } catch (e) { console.warn("그대로 둔 사진", e); }
       if (next) context.assign(ref, next);
-      if (i % 5 === 4) await new Promise((resolve) => setTimeout(resolve));   // 화면이 멈추지 않게 틈을 준다
+      if (i % 5 === 4) await pause();
     }
     stopped();
     const blob = new Blob([await doc.save({ updateFieldAppearances: false })], { type: "application/pdf" });

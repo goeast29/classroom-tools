@@ -7,9 +7,9 @@
 | 단계 | 도구 | 상태 |
 |---|---|---|
 | 1 | 기본 틀, QR코드 | 완료 |
-| 2 | 단축 URL (숏.한국 API), 설정 | 완료 |
+| 2 | 주소 단축 (숏.한국 API), 설정 | 완료 |
 | 3 | 파일 변환 (이미지, PDF, HEIC) | 완료 |
-| 4 | 용량 줄이기 (이미지, PDF) | 완료 |
+| 4 | 용량 압축 (이미지, PDF) | 완료 |
 | 5 | 글자 추출 (기기 내 인식, Gemini API) | 완료 |
 | 6 | 앱으로 설치, 인터넷 없이 쓰기, GitHub Pages 배포 | 완료 |
 
@@ -39,7 +39,7 @@
 - `assets/js/key-vault.js`: 키를 Chrome 비밀번호 관리자에 저장하고 불러오기
 - `assets/js/files.js`: 파일 종류 알아내기, 사진·PDF 변환, ZIP 만들기
 - `assets/js/file-tool.js`: 파일 여러 개를 받아 처리하는 공용 화면
-- `assets/js/shrink.js`: 사진과 PDF 용량 줄이기
+- `assets/js/shrink.js`: 사진과 PDF 용량 압축
 - `assets/js/scenes.js`: 썸네일과 제목 옆에 쓰는 도구 그림
 - `assets/js/install.js`: 앱으로 설치하기, 인터넷 없이 쓸 준비
 - `sw.js`: 받은 파일을 저장해 두고 인터넷이 없을 때 쓰기

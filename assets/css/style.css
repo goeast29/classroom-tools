@@ -107,7 +107,7 @@ main { flex: 1; padding-block: var(--s5) var(--s7); }
 @keyframes blank { 9%, 10.5% { opacity: 1; } 10.6% { opacity: 0; } }
 @keyframes gone { from, to { opacity: 0; } }
 
-/* 단축 URL: 긴 주소의 글자가 뒤에서부터 지워지고, 남은 것이 짧은 주소로 내려간다. */
+/* 주소 단축: 긴 주소의 글자가 뒤에서부터 지워지고, 남은 것이 짧은 주소로 내려간다. */
 .is-playing .go-long { animation-name: drop-in; }
 .is-playing .go-bar { animation-name: shorten; }
 .is-playing .go-letter { animation: erased calc(var(--play) * (0.7 - 0.48 * var(--n))) linear calc(var(--play) * (0.06 + 0.48 * var(--n))); }
@@ -151,7 +151,7 @@ main { flex: 1; padding-block: var(--s5) var(--s7); }
   72%, 100% { opacity: 0; transform: translateX(91.5px); }
 }
 
-/* 용량 줄이기: 큰 사진이 점선 크기를 따라 두 번에 걸쳐 작아진다. */
+/* 용량 압축: 큰 사진이 점선 크기를 따라 두 번에 걸쳐 작아진다. */
 .is-playing .go-small { animation-name: shrink; }
 @keyframes shrink {
   0% { animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
@@ -250,6 +250,15 @@ textarea[aria-invalid="true"] { border-color: var(--error); }
 .choice :focus-visible + span { outline: 2px solid var(--ink); outline-offset: 1px; }
 .choice :disabled, .choice :disabled + span { cursor: not-allowed; }
 .choice :disabled:not(:checked) + span { opacity: 0.5; }
+
+/* 단추 안의 용량(용량 압축) */
+.choice .choice__now { display: inline; margin-left: var(--s1); padding: 0; color: var(--ink-2); font-weight: 500; }
+.choice__row:has(.amount:not([hidden])) label > span { align-content: center; padding: 10px var(--s1); }
+.choice label:has(.amount) { min-width: 0; }
+.amount { display: grid; justify-items: center; min-height: 1.75rem; font-size: var(--small); line-height: 1.4; }
+.amount b { color: var(--ink); font-size: 1.25rem; font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1.4; }
+.amount.is-waiting { align-content: center; }
+.amount.is-waiting b { color: var(--ink-2); font-size: var(--small); font-weight: 500; }
 
 /* ---------- 파일 넣기 ---------- */
 .drop { display: grid; flex: 1; align-content: center; justify-items: center; gap: var(--s1); min-height: 200px; padding: var(--s5); border: 1.5px dashed var(--edge); border-radius: var(--round-m); text-align: center; transition: background-color 160ms, border-color 160ms; }
@@ -359,5 +368,10 @@ html:has(.big[open]) { overflow: hidden; }
   .foot .btn:last-child { margin-right: 0; }
   .big { padding-top: 88px; }
   .big canvas { width: min(calc(100vw - 48px), calc(100svh - 230px)); }
+}
+/* 좁은 화면: 용량이 나오는 단추는 위아래로 쌓고, 이름은 왼쪽 용량은 오른쪽에 둔다. */
+@media (max-width: 27rem) {
+  .choice__row:has(.amount) { flex-direction: column; }
+  .choice__row:has(.amount) label > span { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; padding: 0 var(--s2); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }
