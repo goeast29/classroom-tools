@@ -111,12 +111,13 @@ main { flex: 1; padding-block: var(--s5) var(--s7); }
 .thumb { --play: 1s; }
 .is-playing [class*="go-"] { animation-duration: var(--play); animation-timing-function: linear; }
 
-/* QR코드: 큰 네모 세 개만 남기고, 작은 칸이 위에서부터 여기저기 채워진다. */
-.go-blank { opacity: 0; }
+/* QR코드: 큰 네모 세 개만 남기고, 작은 칸이 위에서부터 여기저기 채워진다.
+   opacity 로 숨기면 브라우저가 그림을 여러 겹으로 나눠 그려서 큰 네모가 흐려졌다가 끝날 때 튄다. visibility 로만 숨긴다. */
+.go-blank { visibility: hidden; }
 .is-playing .go-blank { animation-name: blank; }
 .is-playing .go-cell { animation: gone calc(var(--play) * (0.06 + 0.82 * var(--n))) linear calc(var(--play) * 0.1); }
-@keyframes blank { 9%, 10.5% { opacity: 1; } 10.6% { opacity: 0; } }
-@keyframes gone { from, to { opacity: 0; } }
+@keyframes blank { 9%, 10.5% { visibility: visible; } 10.6% { visibility: hidden; } }
+@keyframes gone { from, to { visibility: hidden; } }
 
 /* 주소 단축: 긴 주소의 글자가 뒤에서부터 지워지고, 남은 것이 짧은 주소로 내려간다. */
 .is-playing .go-long { animation-name: drop-in; }
