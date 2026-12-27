@@ -1,5 +1,5 @@
 // 여러 서비스의 API 키를 한곳에서 맡는다.
-// 키는 이 브라우저의 localStorage 에 두고, 사용자가 원하면 Chrome 비밀번호 관리자(KeyVault)에도 한 묶음으로 저장한다.
+// 키는 이 브라우저의 localStorage 에 두고, 사용자가 원하면 Chrome 비밀번호 관리자(KeyVault)에도 키마다 따로 저장한다.
 window.Keys = (() => {
   const services = {};   // 이름 → check(키): 맞는지 확인하고 함께 적어 둘 정보를 돌려준다. 틀린 키면 kind 가 "key" 인 오류를 던진다.
   const place = (name) => `classroom-tools.${name}`;
@@ -34,13 +34,15 @@ window.Keys = (() => {
     };
   }
 
-  // Chrome 에서 키 묶음을 가져온다. 결과: { 이름: "ok" | "same"(이미 쓰는 키) | "none" | "bad"(서비스가 거절) }
-  async function restore(onChooser) {
-    const found = await KeyVault.load(onChooser) || {}, result = {};
+  // Chrome 에서 사용자가 고른 키를 가져온다. want 는 바라던 키 이름이다.
+  // 결과: { 이름: "ok" | "same"(이미 쓰는 키) | "none" | "bad"(서비스가 거절) | "kept"(바라던 키가 아니어서 쓰던 키를 둠) }
+  async function restore(want, onChooser) {
+    const found = (await KeyVault.load(onChooser))?.keys || {}, result = {};
     await Promise.all(Object.entries(services).map(async ([name, check]) => {
       const key = found[name];
       if (typeof key !== "string" || !key) { result[name] = "none"; return; }
       if (load(name)?.key === key) { result[name] = "same"; return; }
+      if (load(name) && name !== want) { result[name] = "kept"; return; }
       let info = {};
       try { info = await check(key); } catch (e) { if (e.kind === "key") { result[name] = "bad"; return; } }
       store(name, { key, ...info });
@@ -55,21 +57,32 @@ window.Keys = (() => {
     account: load,
 
     // 키가 하나도 없는 컴퓨터에서 화면을 열면 한 번만 저절로 불러온다.
-    async autoRestore(onChooser) {
+    async autoRestore(want, onChooser) {
       const names = Object.keys(services);
       let off = false;
       try { off = names.some((n) => localStorage.getItem(paused(n))); } catch { /* 저장이 막힌 브라우저 */ }
       if (tried || off || names.some(load)) return {};
       tried = true;
-      return restore(onChooser);
+      return restore(want, onChooser);
     },
 
-    // 가진 키를 모두 Chrome 에 저장한다. 여기 없는 키가 Chrome 에 있으면 지워지지 않게 합친다.
-    async saveToChrome(onChooser) {
-      const mine = {};
-      for (const name of Object.keys(services)) if (load(name)) mine[name] = load(name).key;
-      const kept = Object.keys(mine).length < Object.keys(services).length ? await KeyVault.load(onChooser) : null;
-      return KeyVault.save({ ...kept, ...mine });
+    // 키 하나를 Chrome 에 저장한다. 결과: "saved" | "asked"(저장됐는지 알 수 없음) | "failed"
+    async saveToChrome(name) {
+      const key = load(name)?.key;
+      if (!key || !await KeyVault.save(name, key)) return "failed";
+      await new Promise((resolve) => setTimeout(resolve, 600));   // Chrome 이 저장할 틈
+      const found = await KeyVault.peek();
+      return found && !found.old && found.keys[name] === key ? "saved" : "asked";
+    },
+
+    // Chrome 에 저장된 키가 지금 쓰는 키와 같은지만 본다.
+    // 결과: "same" | "other" | "wrong"(다른 서비스의 키를 고름) | "old"(예전 묶음을 고름) | "none"
+    async compare(name, onChooser) {
+      const found = await KeyVault.load(onChooser);
+      if (!found) return "none";
+      if (found.old) return "old";
+      if (!(name in found.keys)) return "wrong";
+      return found.keys[name] === load(name)?.key ? "same" : "other";
     },
   };
 })();

@@ -70,21 +70,21 @@ window.QrPanel = (() => {
     document.documentElement.requestFullscreen?.().catch(() => {});
   }
 
-  function create(box, emptyText) {
-    box.classList.add("panel");
+  // options.quiet: 더 중요한 단추가 옆에 있을 때(단축 URL) 저장 단추를 눈에 덜 띄게 한다.
+  function create(box, emptyText, options = {}) {
     box.innerHTML = `
-      <div class="sheet is-empty">
-        <p class="sheet__empty"></p>
-        <canvas role="img" hidden></canvas>
-      </div>
-      <div class="actions">
-        <button type="button" class="btn btn--main" data-do="save" disabled>PNG로 저장</button>
-        <button type="button" class="btn" data-do="copy" disabled>이미지 복사</button>
-        <button type="button" class="btn" data-do="big" disabled>크게 보기</button>
-      </div>
-      <p class="status" role="status"></p>`;
-    const sheet = box.querySelector(".sheet"), empty = box.querySelector(".sheet__empty");
-    const canvas = box.querySelector("canvas"), status = box.querySelector(".status");
+      <p class="empty"></p>
+      <canvas class="qr" role="img" hidden></canvas>
+      <div class="do" hidden>
+        <div class="do__row">
+          <button type="button" class="btn${options.quiet ? "" : " btn--take"}" data-do="save">PNG로 저장</button>
+          <button type="button" class="btn" data-do="copy">이미지 복사</button>
+          <button type="button" class="btn" data-do="big">크게 보기</button>
+        </div>
+        <p class="note" role="status"></p>
+      </div>`;
+    const empty = box.querySelector(".empty"), take = box.querySelector(".do");
+    const canvas = box.querySelector("canvas"), status = box.querySelector(".note");
     const buttons = box.querySelectorAll("button");
     empty.textContent = emptyText;
     let current = null;
@@ -130,8 +130,7 @@ window.QrPanel = (() => {
         current = qr ? { ...item, qr } : null;
         canvas.hidden = !current;
         empty.hidden = Boolean(current);
-        sheet.classList.toggle("is-empty", !current);
-        buttons.forEach((b) => { b.disabled = !current; });
+        take.hidden = !current;
         say("");
         if (!item) return "empty";
         if (!qr) return "too-long";

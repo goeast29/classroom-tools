@@ -1,43 +1,56 @@
 // 도구 목록과 화면 전환.
-// 새 도구를 더할 때: 아래 목록에서 ready 를 true 로 바꾸고, index.html 에 data-view="아이디" 화면과
+// 새 도구를 더할 때: 아래 목록에 넣고, index.html 에 data-view="아이디" 화면, scenes.js 에 그림,
 // assets/js/tools/아이디.js 를 추가한 뒤, 그 파일에서 App.register("아이디", 시작함수) 를 부릅니다.
 // 시작함수는 처음 열 때 한 번 실행되고, 함수를 돌려주면 그 화면을 열 때마다 그 함수가 실행됩니다.
 window.App = (() => {
   const TOOLS = [
-    { id: "qr", ready: true, name: "QR코드", desc: "웹 주소를 QR코드 이미지로 만들어요.",
-      icon: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM19 14h1M14 19v1"/>' },
-    { id: "short", ready: true, name: "단축 URL", desc: "긴 주소를 숏.한국 주소로 줄여요.",
-      icon: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>' },
-    { id: "convert", ready: true, name: "파일 변환", desc: "PDF, JPG, HEIC 같은 파일의 형식을 바꿔요.",
-      icon: '<path d="M4 9h15M15 5l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>' },
-    { id: "compress", ready: true, name: "용량 줄이기", desc: "이미지와 PDF의 용량을 줄여요.",
-      icon: '<path d="M12 3v6M9 6.5l3 3 3-3M12 21v-6M9 17.5l3-3 3 3M4 12h16"/>' },
-    { id: "ocr", ready: true, name: "글자 추출", desc: "스크린샷 속 글자를 텍스트로 옮겨요.",
-      icon: '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 9h8M12 9v7"/>' },
+    { id: "qr", name: "QR코드" },
+    { id: "short", name: "단축 URL" },
+    { id: "convert", name: "파일 변환" },
+    { id: "compress", name: "용량 줄이기" },
+    { id: "ocr", name: "글자 추출" },
   ];
-
-  const PAGES = [...TOOLS.filter((t) => t.ready), { id: "settings", name: "설정" }];
+  const PAGES = [...TOOLS, { id: "settings", name: "설정" }];
 
   const starters = {};
   const onShow = {};
-  const views = () => document.querySelectorAll("[data-view]");
+  let current = "home", target = "home";   // 지금 보이는 화면, 마지막으로 열기로 한 화면
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
   function drawMenus() {
-    document.querySelector("[data-nav]").innerHTML = TOOLS.filter((t) => t.ready)
-      .map((t) => `<a href="#/${t.id}">${t.name}</a>`).join("");
+    document.querySelector("[data-nav]").innerHTML = TOOLS.map((t) => `<a href="#/${t.id}">${t.name}</a>`).join("");
     document.querySelector("[data-tools]").innerHTML = TOOLS.map((t) => `
-      <li class="${t.ready ? "" : "is-soon"}">
-        <svg viewBox="0 0 24 24" aria-hidden="true">${t.icon}</svg>
-        <div><h2>${t.ready ? `<a href="#/${t.id}">${t.name}</a>` : t.name}</h2><p>${t.desc}</p></div>
-        <span class="state">${t.ready ? "열기" : "준비 중"}</span>
-      </li>`).join("");
+      <li><a class="thumb scene scene--${t.id}" href="#/${t.id}"><span class="thumb__name">${t.name}</span>${Scenes.html(t.id)}</a></li>`).join("");
+    document.querySelectorAll(".thumb").forEach((thumb) => {
+      thumb.addEventListener("pointerenter", (e) => { if (e.pointerType !== "touch") play(thumb); });
+      thumb.addEventListener("focus", () => { if (thumb.matches(":focus-visible")) play(thumb); });
+    });
+    document.querySelectorAll("[data-scene]").forEach((box) => {
+      box.classList.add("scene", `scene--${box.dataset.scene}`);
+      box.innerHTML = Scenes.html(box.dataset.scene);
+    });
+    document.querySelectorAll(".head").forEach((head) => {
+      head.insertAdjacentHTML("beforebegin", `<a class="btn btn--quiet back" href="#/"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg>뒤로</a>`);
+    });
   }
 
-  function show(moveFocus) {
-    const wanted = location.hash.replace(/^#\/?/, "");
-    const page = PAGES.find((p) => p.id === wanted);
-    const id = page ? page.id : "home";
-    views().forEach((v) => { v.hidden = v.dataset.view !== id; });
+  // 썸네일을 가리키면 그림을 한 번 끝까지 움직인다. 시간(--play)은 style.css 에서 정한다.
+  async function play(thumb) {
+    if (calm.matches || thumb.classList.contains("is-playing")) return;
+    thumb.classList.add("is-playing");
+    await Promise.allSettled(thumb.querySelector("svg").getAnimations({ subtree: true }).map((a) => a.finished));
+    thumb.classList.remove("is-playing");
+  }
+
+  // 화면이 바뀔 때 이어져 보일 그림: 첫 화면에서는 썸네일, 도구 화면에서는 제목 옆 그림
+  const picture = (view, tool) => (view === "home" ? document.querySelector(`.thumb[href="#/${tool}"]`) : document.querySelector(`[data-scene="${view}"]`));
+
+  function show(id, moveFocus) {
+    const page = PAGES.find((p) => p.id === id);
+    // 뒤로: 도구에서는 첫 화면으로, 설정에서는 설정을 열기 전에 보던 화면으로
+    if (id === "settings" && current !== id) document.querySelector('[data-view="settings"] .back').href = current === "home" ? "#/" : `#/${current}`;
+    current = id;
+    document.querySelectorAll("[data-view]").forEach((v) => { v.hidden = v.dataset.view !== id; });
     document.querySelectorAll(".bar nav a").forEach((a) => {
       if (a.getAttribute("href") === `#/${id}`) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
@@ -53,12 +66,49 @@ window.App = (() => {
     }
   }
 
+  function go() {
+    const wanted = location.hash.replace(/^#\/?/, ""), before = current;
+    const id = PAGES.some((p) => p.id === wanted) ? wanted : "home";
+    target = id;
+    // 첫 화면과 도구 사이를 오갈 때만 그림이 이어진다.
+    const from = picture(before, id), linked = (before === "home") !== (id === "home") && from;
+    if (!linked || !document.startViewTransition || calm.matches) { show(id, true); return; }
+    from.style.viewTransitionName = "scene";
+    let to;
+    const change = document.startViewTransition(() => {
+      from.style.viewTransitionName = "";
+      if (target !== id) return;   // 그사이 다른 화면을 열었으면 그 화면을 덮지 않는다
+      show(id, true);
+      to = picture(id, before);
+      if (to) to.style.viewTransitionName = "scene";
+    });
+    change.finished.catch(() => {}).finally(() => { if (to) to.style.viewTransitionName = ""; });
+    change.ready.catch(() => {});   // 전환 도중 다른 화면을 열면 건너뛴다
+  }
+
   return {
     register(id, start) { starters[id] = start; },
     start() {
       drawMenus();
-      show(false);
-      addEventListener("hashchange", () => { if (location.hash !== "#main") show(true); });
+      const wanted = location.hash.replace(/^#\/?/, "");
+      show(PAGES.some((p) => p.id === wanted) ? wanted : "home", false);
+      addEventListener("hashchange", () => { if (location.hash !== "#main") go(); });
     },
+
+    // 여러 개 중 하나를 고르는 칸(.choice)을 select 처럼 다룬다.
+    choice(id) {
+      const box = document.getElementById(id);
+      return {
+        get value() { return box.querySelector(":checked").value; },
+        set value(v) { box.querySelector(`[value="${v}"]`).checked = true; },
+        addEventListener: (...a) => box.addEventListener(...a),
+      };
+    },
+    choiceHtml: (id, label, options, chosen) => `
+      <fieldset class="field choice" id="${id}">
+        <legend>${label}</legend>
+        <div class="choice__row">${options.map(([value, text]) =>
+          `<label><input type="radio" name="${id}" value="${value}"${value === chosen ? " checked" : ""}><span>${text}</span></label>`).join("")}</div>
+      </fieldset>`,
   };
 })();

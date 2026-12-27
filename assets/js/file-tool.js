@@ -21,24 +21,29 @@ window.FileTool = (() => {
   }
 
   function create(box, options) {
-    box.classList.add("form");
     box.innerHTML = `
-      <div class="drop" data-drop>
-        <input id="${options.id}-files" data-autofocus type="file" multiple accept="image/*,.heic,.heif,application/pdf,.pdf">
-        <label for="${options.id}-files" class="btn">파일 고르기</label>
-        <p class="drop__or">또는 여기에 끌어다 놓기</p>
-        <p class="hint">${options.formats}</p>
+      <div class="pane">
+        <div class="drop" data-drop>
+          <input id="${options.id}-files" data-autofocus type="file" multiple accept="image/*,.heic,.heif,application/pdf,.pdf">
+          <label for="${options.id}-files" class="btn"><svg class="ico" aria-hidden="true"><use href="#i-add"/></svg>파일 고르기</label>
+          <p class="drop__or">또는 여기에 끌어다 놓기</p>
+          <p class="drop__kinds">${options.formats}</p>
+        </div>
+        <div class="controls" data-tools>${options.controls}</div>
+        <div class="do">
+          <button type="button" class="btn" data-go></button>
+          <p class="note" data-status role="status"></p>
+        </div>
       </div>
-      <ul class="files" data-list aria-label="고른 파일"></ul>
-      <div class="run" data-tools hidden>
-        ${options.controls}
-        <button type="button" class="btn btn--main" data-go></button>
-        <button type="button" class="btn" data-clear>모두 빼기</button>
-      </div>
-      <p class="status" data-status role="status"></p>`;
+      <div class="pane pane--out">
+        <p class="empty" data-empty>고른 파일이 여기에 나타나요</p>
+        <div class="out__top" data-top hidden><p data-count></p><button type="button" class="btn btn--quiet" data-clear>모두 빼기</button></div>
+        <ul class="files" data-list aria-label="고른 파일" hidden></ul>
+        <div class="do" data-take-box hidden><button type="button" class="btn btn--take" data-take></button></div>
+      </div>`;
     const $ = (name) => box.querySelector(`[data-${name}]`);
     const view = box.closest("[data-view]"), picker = box.querySelector("input[type=file]");
-    const drop = $("drop"), list = $("list"), tools = $("tools"), go = $("go"), clear = $("clear"), status = $("status");
+    const drop = $("drop"), list = $("list"), tools = $("tools"), go = $("go"), take = $("take"), clear = $("clear"), status = $("status");
     const controls = [...tools.querySelectorAll("select, input")];
 
     let items = [], merged = null, state = "ready";   // ready | working | done
@@ -97,12 +102,20 @@ window.FileTool = (() => {
         return row;
       }));
 
-      const count = results().length;
-      tools.hidden = !items.length;
-      drop.classList.toggle("is-small", Boolean(items.length));
+      const count = results().length, done = state === "done" && count > 0, any = items.length > 0;
+      const hadFocus = document.activeElement === go;
+      $("empty").hidden = any;
+      $("top").hidden = list.hidden = !any;
+      $("count").textContent = `파일 ${items.length}개`;
+      drop.classList.toggle("is-small", any);
       [picker, clear, ...controls].forEach((c) => { c.disabled = working; });
       options.update?.({ items, working });
-      go.textContent = working ? "멈추기" : state === "done" && count ? (count > 1 ? `모두 받기 (ZIP, ${count}개)` : "받기") : options.action;
+      go.textContent = working ? "멈추기" : options.action;
+      go.classList.toggle("btn--make", !working);
+      go.disabled = !any || done;
+      $("take-box").hidden = !done;
+      take.textContent = count > 1 ? `모두 받기 (ZIP, ${count}개)` : "받기";
+      if (done && hadFocus) take.focus();
     }
 
     // 파일이나 고른 값이 바뀌면 전에 만든 결과를 버리고 처음 상태로 돌린다.
@@ -178,9 +191,9 @@ window.FileTool = (() => {
 
     go.addEventListener("click", () => {
       if (state === "working") { stop = true; go.textContent = "멈추는 중…"; }
-      else if (state === "done" && results().length) download(results(), options.zipName);
       else work();
     });
+    take.addEventListener("click", () => download(results(), options.zipName));
     clear.addEventListener("click", () => { items = []; options.cleared?.(); reset(); picker.focus(); });
     picker.addEventListener("change", () => { const files = [...picker.files]; picker.value = ""; add(files); });
     controls.forEach((c) => c.addEventListener("change", reset));

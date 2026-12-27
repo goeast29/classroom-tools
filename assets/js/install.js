@@ -50,18 +50,24 @@ window.Install = (() => {
 
   save.addEventListener("click", async () => {
     saving = save.disabled = true;
+    // 30초 동안 아무것도 받지 못하면 멈추고 알린다. 받은 파일은 남아서 다시 누르면 이어진다.
+    const stop = new AbortController();
+    let timer;
+    const alive = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), 30000); };
     try {
       say("준비하는 중…");
       navigator.storage?.persist?.().catch(() => {});   // 브라우저가 저절로 지우지 않게 부탁한다
       await navigator.serviceWorker.ready;
       const files = await missing(), total = files.length;
       let done = 0;
+      alive();
       // 받기만 하면 sw.js 가 저장한다. 한 번에 여섯 개씩 받는다.
       await Promise.all(Array.from({ length: 6 }, async () => {
         for (let file; (file = files.shift());) {
-          const response = await fetch(file);
+          const response = await fetch(file, { signal: stop.signal });
           if (!response.ok) throw new Error(`${file} ${response.status}`);
-          await response.arrayBuffer();
+          const reader = response.body.getReader();
+          while (!(await reader.read()).done) alive();
           say(`내려받는 중… ${Math.round(++done / total * 100)}%`);
         }
       }));
@@ -70,9 +76,11 @@ window.Install = (() => {
       saving = false;
       await check();
     } catch (e) {
+      stop.abort();   // 하나가 실패하면 나머지도 멈춘다
       console.error(e);
       say("다 받지 못했어요. 인터넷 연결과 저장 공간을 확인하고 다시 눌러 주세요.", true);
     }
+    clearTimeout(timer);
     saving = save.disabled = false;
   });
 

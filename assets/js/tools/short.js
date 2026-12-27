@@ -6,7 +6,7 @@ App.register("short", () => {
   const name = document.getElementById("short-name"), nameNote = document.getElementById("short-name-note");
   const expire = document.getElementById("short-expire");
   const problem = $("problem"), result = $("result"), link = $("link"), copyStatus = $("copy-status");
-  const panel = QrPanel.create($("panel"), "주소를 만들면 여기에 QR코드가 나타나요");
+  const panel = QrPanel.create($("panel"), "짧은 주소와 QR코드가 여기에 나타나요", { quiet: true });
   const NAME_HINT = nameNote.textContent;
   let made = "";
 
@@ -43,7 +43,7 @@ App.register("short", () => {
   function showResult({ shortUrl, expires }, original) {
     let shown = shortUrl;
     try { shown = decodeURI(shortUrl); } catch { /* 받은 그대로 보여준다 */ }
-    shown = shown.replace(/\/$/, "");
+    shown = shown.replace(/\/$/, "").replace("//xn--0p4b.xn--3e0b707e", "//숏.한국");   // 영문식 주소로 와도 한글로 보여준다
     made = shown;
     link.href = shortUrl;
     link.textContent = shown.replace(/^https:\/\//, "");
@@ -79,14 +79,14 @@ App.register("short", () => {
         await make();
       } catch (e) {
         // 다른 컴퓨터에서 키를 바꿨다면 Chrome 에 새 키가 있을 수 있다. 있으면 그 키로 한 번 더 해 본다.
-        if (e.kind !== "key" || (await Keys.restore()).short !== "ok") throw e;
+        if (e.kind !== "key" || (await Keys.restore("short")).short !== "ok") throw e;
         await make();
       }
       result.scrollIntoView({ block: "nearest" });
     } catch (e) {
-      if (e.kind === "key") tell("저장된 키가 맞지 않아요. 키를 다시 넣어 주세요.", true);
+      if (e.kind === "key") tell("저장된 API 키가 맞지 않아요. API 키를 다시 넣어 주세요.", true);
       else if (e.kind === "limit" && hadKey) tell("만들 수 있는 횟수를 넘었어요. 1분 뒤에 다시 해 보고, 그래도 안 되면 내일 다시 해 주세요.");
-      else if (e.kind === "limit") tell("키 없이는 24시간에 3개까지만 만들 수 있어요. 키를 넣으면 더 만들 수 있어요.", true);
+      else if (e.kind === "limit") tell("API 키 없이는 24시간에 3개까지만 만들 수 있어요. API 키를 넣으면 더 만들 수 있어요.", true);
       else if (e.kind === "timeout") tell("숏.한국의 응답이 늦어요. 이미 만들어졌을 수도 있으니 다시 누르기 전에 숏.한국 대시보드를 확인해 주세요.");
       else if (e.kind === "network") tell("숏.한국에 연결하지 못했어요. 인터넷 연결을 확인해 주세요. 학교 인터넷에서 막혔을 수도 있어요.");
       else tell(e.message || "숏.한국에서 주소를 만들지 못했어요. 잠시 뒤 다시 해 주세요.");
@@ -108,10 +108,10 @@ App.register("short", () => {
 
   return async () => {
     render();
-    const choose = () => { $("no-key").hidden = true; $("loaded").textContent = "Chrome에 저장된 키가 있어요. Chrome이 띄운 창에서 ‘교실 도구’를 골라 주세요."; };
-    const found = await Keys.autoRestore(choose);
+    const choose = () => { $("no-key").hidden = true; $("loaded").textContent = "Chrome에 저장된 API 키가 있어요. Chrome이 띄운 창에서 ‘숏.한국 API 키’를 골라 주세요."; };
+    const found = await Keys.autoRestore("short", choose);
     render();
-    if (found.short === "ok") { $("loaded").textContent = "Chrome에 저장된 키를 불러왔어요."; }
+    if (found.short === "ok") { $("loaded").textContent = "Chrome에 저장된 API 키를 불러왔어요."; }
     else $("loaded").textContent = "";
   };
 });

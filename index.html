@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>교실 도구</title>
   <meta name="description" content="QR코드, 단축 URL, 파일 변환, 용량 줄이기, 글자 추출 등 교사가 자주 쓰는 기능을 모은 웹 도구입니다.">
-  <meta name="theme-color" content="#d6edf2">
+  <meta name="theme-color" content="#ebf6f9">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="assets/icons/apple-180.png">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/css/style.css">
-  <script src="assets/js/app.js" defer></script>
   <script src="assets/vendor/qrcode-generator-2.0.4.js" defer></script>
+  <script src="assets/js/scenes.js" defer></script>
+  <script src="assets/js/app.js" defer></script>
   <script src="assets/js/qr-panel.js" defer></script>
   <script src="assets/js/key-vault.js" defer></script>
   <script src="assets/js/keys.js" defer></script>
@@ -30,9 +31,10 @@
   <script src="assets/js/start.js" defer></script>
 </head>
 <body>
+  <svg hidden><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5S9.4 5.9 12 3.5z"/></symbol><symbol id="i-add" viewBox="0 0 24 24"><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19h14"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M9 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19h11a1.5 1.5 0 0 0 1.5-1.5V15M13 5h6v6M19 5l-8 8"/></symbol></svg>
   <a class="skip" href="#main">본문으로 바로 가기</a>
   <header class="bar"><div class="wrap">
-    <a class="bar__name" href="#/">교실 도구</a>
+    <a class="bar__name" href="#/"><img src="assets/icon.svg" alt="" width="28" height="28">교실 도구</a>
     <nav aria-label="주 메뉴"><a class="only-small" href="#/">모든 도구</a><span class="bar__tools" data-nav></span><a href="#/settings">설정</a></nav>
   </div></header>
 
@@ -41,139 +43,187 @@
 
     <section class="home" data-view="home" hidden>
       <h1>어떤 도구가 필요하세요?</h1>
-      <ul class="tools" data-tools></ul>
-      <button type="button" class="btn home__install" data-install hidden>앱으로 설치</button>
+      <ul class="thumbs" data-tools></ul>
     </section>
 
-    <section class="tool" data-view="qr" hidden>
-      <h1>QR코드 만들기</h1>
-      <div class="split">
-        <div class="form">
-          <div class="field">
+    <section data-view="qr" hidden>
+      <div class="head">
+        <div class="head__pic" data-scene="qr"></div>
+        <div>
+          <h1>QR코드 만들기</h1>
+          <p class="safe"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg><span>입력한 주소는 인터넷으로 나가지 않아요.</span></p>
+        </div>
+      </div>
+      <div class="work">
+        <div class="pane">
+          <div class="field field--fill">
             <label for="qr-input">웹 주소</label>
-            <input id="qr-input" data-autofocus type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: padlet.com/우리반" aria-describedby="qr-note">
+            <textarea id="qr-input" class="address" data-autofocus inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: padlet.com/우리반" aria-describedby="qr-note"></textarea>
             <p class="note" id="qr-note" aria-live="polite"></p>
           </div>
-          <p class="hint">입력한 주소는 이 브라우저 안에서만 처리되고, 다른 곳으로 전송되지 않아요.</p>
         </div>
-        <div data-qr-panel></div>
+        <div class="pane pane--out" data-qr-panel></div>
       </div>
     </section>
 
-    <section class="tool" data-view="short" hidden>
-      <h1>단축 URL 만들기</h1>
-      <div class="split">
-        <div class="form">
-          <form class="form" data-short-form novalidate>
-            <p class="loaded" data-short-loaded role="status"></p>
-            <p class="notice" data-short-no-key hidden>저장된 키가 없어서 임시 주소로 만들어요. 24시간에 3개까지 만들 수 있고, 기간이 지나면 열리지 않아요. <a href="#/settings">설정에서 키 넣기</a></p>
-            <div class="field">
-              <label for="short-url">줄일 주소</label>
-              <input id="short-url" data-autofocus type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: https://docs.google.com/forms/…" aria-describedby="short-url-note">
-              <p class="note" id="short-url-note" aria-live="polite"></p>
+    <section data-view="short" hidden>
+      <div class="head">
+        <div class="head__pic" data-scene="short"></div>
+        <div>
+          <h1>단축 URL 만들기</h1>
+          <p class="safe"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg><span>줄일 주소와 이름은 숏.한국으로 전송돼요. 만든 주소는 누구나 열 수 있어요.</span></p>
+        </div>
+      </div>
+      <div class="work">
+        <form class="pane" data-short-form novalidate>
+          <p class="note" data-short-loaded role="status"></p>
+          <p class="notice" data-short-no-key hidden>API 키가 없어서 임시 주소로 만들어요. 24시간에 3개까지 만들 수 있어요. <a href="#/settings">설정에서 API 키 넣기</a></p>
+          <div class="field">
+            <label for="short-url">줄일 주소</label>
+            <input id="short-url" data-autofocus type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: docs.google.com/forms/…" aria-describedby="short-url-note">
+            <p class="note" id="short-url-note" aria-live="polite"></p>
+          </div>
+          <div class="field">
+            <label for="short-name">원하는 이름</label>
+            <div class="prefixed">
+              <span data-short-prefix>숏.한국/</span>
+              <input id="short-name" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: 학부모설문" aria-describedby="short-name-note">
             </div>
-            <div class="field">
-              <label for="short-name">원하는 이름</label>
-              <div class="prefixed">
-                <span data-short-prefix>숏.한국/</span>
-                <input id="short-name" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: 학부모설문" aria-describedby="short-name-note">
-              </div>
-              <p class="note" id="short-name-note" aria-live="polite">비워 두면 자동으로 정해져요.</p>
-            </div>
-            <div class="field field--short">
-              <label for="short-expire">사용 기간</label>
-              <select id="short-expire">
-                <option value="">계속 유지</option>
-                <option value="24h">24시간</option>
-                <option value="48h">48시간</option>
-                <option value="1week">1주일</option>
-                <option value="1month">1개월</option>
-              </select>
-            </div>
-            <button type="submit" class="btn btn--main">짧은 주소 만들기</button>
-            <p class="status is-error" data-short-problem role="alert"></p>
-          </form>
+            <p class="note" id="short-name-note" aria-live="polite">비워 두면 자동으로 정해져요.</p>
+          </div>
+          <div class="field">
+            <label for="short-expire">사용 기간</label>
+            <select id="short-expire">
+              <option value="">계속 유지</option>
+              <option value="24h">24시간</option>
+              <option value="48h">48시간</option>
+              <option value="1week">1주일</option>
+              <option value="1month">1개월</option>
+            </select>
+          </div>
+          <div class="do">
+            <button type="submit" class="btn btn--make">짧은 주소 만들기</button>
+            <p class="note is-error" data-short-problem role="alert"></p>
+          </div>
+        </form>
+        <div class="pane pane--out">
           <div class="result" data-short-result aria-live="polite" hidden>
-            <h2>만들어진 주소</h2>
             <a class="result__link" data-short-link target="_blank" rel="noopener"></a>
             <p class="result__from" data-short-from></p>
             <p data-short-until></p>
-            <div class="result__do"><button type="button" class="btn" data-short-copy>주소 복사</button><span data-short-copy-status role="status"></span></div>
+            <button type="button" class="btn btn--take" data-short-copy>주소 복사</button>
+            <p class="note" data-short-copy-status role="status"></p>
           </div>
-          <p class="hint">줄일 주소와 이름은 숏.한국으로 전송돼요. 만든 주소는 누구나 열 수 있어요.</p>
+          <div class="panel" data-short-panel></div>
         </div>
-        <div data-short-panel></div>
       </div>
     </section>
 
-    <section class="tool" data-view="convert" hidden>
-      <h1>파일 변환</h1>
-      <p class="safe">변환하는 동안 파일이 인터넷으로 나가지 않아 안전해요.</p>
-      <div data-convert></div>
+    <section data-view="convert" hidden>
+      <div class="head">
+        <div class="head__pic" data-scene="convert"></div>
+        <div>
+          <h1>파일 변환</h1>
+          <p class="safe"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg><span>변환하는 동안 파일이 인터넷으로 나가지 않아 안전해요.</span></p>
+        </div>
+      </div>
+      <div class="work" data-convert></div>
     </section>
 
-    <section class="tool" data-view="compress" hidden>
-      <h1>용량 줄이기</h1>
-      <p class="safe">줄이는 동안 파일이 인터넷으로 나가지 않아 안전해요.</p>
-      <div data-compress></div>
+    <section data-view="compress" hidden>
+      <div class="head">
+        <div class="head__pic" data-scene="compress"></div>
+        <div>
+          <h1>용량 줄이기</h1>
+          <p class="safe"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg><span>줄이는 동안 파일이 인터넷으로 나가지 않아 안전해요.</span></p>
+        </div>
+      </div>
+      <div class="work" data-compress></div>
     </section>
 
-    <section class="tool" data-view="ocr" hidden>
-      <h1>글자 추출</h1>
-      <p class="safe" data-ocr-safe>읽는 동안 사진이 인터넷으로 나가지 않아 안전해요.</p>
-      <div class="halves">
-        <div class="form">
-          <fieldset class="ways" data-ocr-ways hidden>
-            <legend>읽는 방법</legend>
-            <label><input type="radio" name="ocr-way" value="here" checked> 이 기기에서</label>
-            <label><input type="radio" name="ocr-way" value="google"> 구글 AI로</label>
-          </fieldset>
+    <section data-view="ocr" hidden>
+      <div class="head">
+        <div class="head__pic" data-scene="ocr"></div>
+        <div>
+          <h1>글자 추출</h1>
+          <p class="safe"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg><span data-ocr-safe>읽는 동안 사진이 인터넷으로 나가지 않아 안전해요.</span></p>
+        </div>
+      </div>
+      <div class="work">
+        <div class="pane">
           <div class="drop" data-ocr-drop>
             <input id="ocr-file" data-autofocus type="file" accept="image/*,.heic,.heif">
-            <label for="ocr-file" class="btn">사진 고르기</label>
+            <label for="ocr-file" class="btn"><svg class="ico" aria-hidden="true"><use href="#i-add"/></svg>사진 고르기</label>
             <p class="drop__or">또는 캡처한 뒤 Ctrl+V</p>
           </div>
           <canvas class="shot" data-ocr-preview role="img" aria-label="고른 사진" hidden></canvas>
-          <button type="button" class="btn btn--main" data-ocr-go hidden>글자 추출</button>
-          <p class="status" data-ocr-status role="status"></p>
+          <fieldset class="field choice" data-ocr-ways hidden>
+            <legend>읽는 방법</legend>
+            <div class="choice__row">
+              <label><input type="radio" name="ocr-way" value="here" checked><span>이 기기에서</span></label>
+              <label><input type="radio" name="ocr-way" value="google"><span>구글 AI로</span></label>
+            </div>
+          </fieldset>
+          <div class="do">
+            <button type="button" class="btn btn--make" data-ocr-go disabled>글자 추출</button>
+            <p class="note" data-ocr-status role="status"></p>
+          </div>
         </div>
-        <div class="form">
-          <textarea id="ocr-text" aria-label="읽은 글자" placeholder="읽은 글자가 여기에 나와요" spellcheck="false"></textarea>
-          <div class="result__do"><button type="button" class="btn" data-ocr-copy disabled>모두 복사</button><span data-ocr-copied role="status"></span></div>
+        <div class="pane pane--out">
+          <p class="empty" data-ocr-empty>읽은 글자가 여기에 나타나요</p>
+          <textarea id="ocr-text" aria-label="읽은 글자" spellcheck="false" hidden></textarea>
+          <div class="do" data-ocr-take hidden>
+            <button type="button" class="btn btn--take" data-ocr-copy disabled>모두 복사</button>
+            <p class="note" data-ocr-copied role="status"></p>
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="tool" data-view="settings" hidden>
-      <h1>설정</h1>
-      <div class="form form--narrow">
-        <h2>숏.한국 키</h2>
-        <div class="form" data-key-short></div>
-
-        <h2 class="next">구글 AI 키</h2>
-        <p>글자 추출에 써요. 만 18세 이상만 쓸 수 있어요.</p>
-        <div class="form" data-key-gemini></div>
-
-        <h2 class="next">다른 컴퓨터에서 쓰기</h2>
-        <p>Chrome에 저장하면 같은 구글 계정을 쓰는 컴퓨터에서 키를 불러올 수 있어요.</p>
-        <div class="row">
-          <button type="button" class="btn" data-chrome-save>Chrome에 저장</button>
-          <button type="button" class="btn" data-chrome-load>Chrome에서 불러오기</button>
+    <section data-view="settings" hidden>
+      <div class="head">
+        <div class="head__pic" data-scene="settings"></div>
+        <div>
+          <h1>설정</h1>
+          <p class="safe"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg><span>API 키는 이 기기와 내 Chrome에만 저장돼요.</span></p>
         </div>
-        <p class="note" data-chrome-note role="status"></p>
-        <p class="hint">여럿이 쓰는 컴퓨터에서는 저장하지 마세요.</p>
-
-        <h2 class="next">앱으로 설치</h2>
-        <button type="button" class="btn" data-install hidden>앱으로 설치</button>
-        <p class="note" data-install-note></p>
-
-        <h2 class="next">인터넷 없이 쓰기</h2>
-        <p>단축 URL과 구글 AI는 인터넷이 필요해요.</p>
-        <button type="button" class="btn" data-offline hidden>모두 내려받기 (약 40MB)</button>
-        <p class="note" data-offline-note role="status"></p>
+      </div>
+      <div class="groups">
+        <p class="note groups__note" data-chrome-note role="status"></p>
+        <section class="group">
+          <div class="group__text"><h2>숏.한국 API 키</h2><p>내 이름이 들어간 단축 URL을 만들어요.</p></div>
+          <div class="group__body" data-key-short></div>
+        </section>
+        <section class="group">
+          <div class="group__text"><h2>구글 AI API 키</h2><p>글자 추출에 써요. 만 18세 이상만 쓸 수 있어요.</p></div>
+          <div class="group__body" data-key-gemini></div>
+        </section>
+        <section class="group">
+          <div class="group__text"><h2>다른 컴퓨터에서 쓰기</h2></div>
+          <div class="group__body"><p data-chrome-help>위에서 Chrome에 저장하면, 같은 구글 계정을 쓰는 컴퓨터에서 불러올 수 있어요. 여럿이 쓰는 컴퓨터에서는 저장하지 마세요.</p></div>
+        </section>
+        <section class="group">
+          <div class="group__text"><h2>앱으로 설치</h2></div>
+          <div class="group__body">
+            <button type="button" class="btn" data-install hidden>앱으로 설치</button>
+            <p data-install-note></p>
+          </div>
+        </section>
+        <section class="group">
+          <div class="group__text"><h2>인터넷 없이 쓰기</h2><p>단축 URL과 구글 AI는 인터넷이 필요해요.</p></div>
+          <div class="group__body">
+            <button type="button" class="btn" data-offline hidden>모두 내려받기 (약 40MB)</button>
+            <p class="note" data-offline-note role="status"></p>
+          </div>
+        </section>
       </div>
     </section>
   </main>
+
+  <footer class="foot wrap">
+    <button type="button" class="btn btn--quiet" data-install hidden>앱으로 설치</button>
+    <a class="btn btn--quiet" href="https://goeast29.github.io/" target="_blank" rel="noopener">제작자 웹사이트<svg class="ico" aria-hidden="true"><use href="#i-out"/></svg></a>
+  </footer>
 
   <dialog class="big" data-big aria-label="QR코드 크게 보기">
     <button type="button" class="btn big__close">닫기</button>

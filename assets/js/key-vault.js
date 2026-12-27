@@ -1,42 +1,49 @@
 // API 키를 Chrome 비밀번호 관리자에 저장하고 불러온다. (Credential Management API, Chrome·Edge 전용)
-// 여러 키를 { short: "...", ... } 한 묶음으로 만들어 비밀번호 한 개로 저장한다.
+// 키마다 비밀번호를 따로 만든다. 사용자 이름이 키 이름이고 비밀번호가 키다. Chrome 은 한 번에 하나만 건네준다.
 // 쿠키와 사이트 데이터를 지워도 남고, Chrome 동기화를 켜면 다른 컴퓨터로도 옮겨진다.
 window.KeyVault = (() => {
-  const ID = "교실 도구";
+  const IDS = { short: "숏.한국 API 키", gemini: "구글 AI API 키" };
+  const OLD = "교실 도구";   // 예전에는 { short: "...", gemini: "..." } 를 이 이름 하나로 저장했다. 불러오기만 한다.
   const isFile = location.protocol === "file:";
   const supported = !isFile && window.isSecureContext && "PasswordCredential" in window;
   let loading = null;
 
-  async function read() {
+  async function read(mediation) {
     try {
-      // 저장된 것이 없으면 아무 창도 뜨지 않고 null 이 온다.
-      const found = await navigator.credentials.get({ password: true, mediation: "optional" });
-      if (found?.type !== "password" || found.id !== ID) return null;
-      const keys = JSON.parse(found.password);
-      return keys && typeof keys === "object" ? keys : null;
+      const found = await navigator.credentials.get({ password: true, mediation });
+      if (found?.type !== "password") return null;
+      const name = Object.keys(IDS).find((n) => IDS[n] === found.id);
+      if (name) return { keys: { [name]: found.password }, old: false };
+      const keys = found.id === OLD ? JSON.parse(found.password) : null;
+      return keys && typeof keys === "object" ? { keys, old: true } : null;
     } catch { return null; }
   }
 
   return {
     supported,
+    idOf: (name) => IDS[name],
     whyNot: supported ? "" : isFile
       ? "인터넷 주소로 열었을 때만 쓸 수 있어요."
       : "Chrome이나 Edge에서만 쓸 수 있어요.",
 
-    // Chrome 의 저장 창을 띄운다. 사용자가 실제로 저장을 눌렀는지는 사이트가 알 수 없다.
-    async save(keys) {
+    // 처음 저장할 때는 Chrome 이 저장 창을 띄우고, 이미 저장돼 있으면 창 없이 바로 바꾼다.
+    // 어느 쪽인지, 사용자가 저장을 눌렀는지는 사이트에 알려 주지 않는다.
+    async save(name, key) {
       if (!supported) return false;
       try {
-        await navigator.credentials.store(new PasswordCredential({ id: ID, name: "교실 도구 API 키", password: JSON.stringify(keys) }));
+        await navigator.credentials.store(new PasswordCredential({ id: IDS[name], name: "교실 도구", password: key }));
         return true;
       } catch { return false; }
     },
 
-    // 저장된 키 묶음 또는 null. 불러오는 중에 또 부르면 같은 결과를 함께 기다린다.
+    // 창을 띄우지 않고 볼 수 있을 때만 load 와 같은 것을 돌려준다. null 이어도 저장돼 있을 수 있다.
+    peek: async () => (supported ? read("silent") : null),
+
+    // 사용자가 고른 { keys: { 이름: 키 }, old: 예전 묶음인지 } 또는 null. 불러오는 중에 또 부르면 같은 결과를 함께 기다린다.
     // 저장된 것이 없으면 바로 끝나므로, 오래 걸리면 Chrome 이 선택 창을 띄운 것이다. 그때 onChooser 를 부른다.
     async load(onChooser) {
       if (!supported) return null;
-      loading ??= read().finally(() => { loading = null; });
+      loading ??= read("optional").finally(() => { loading = null; });
       const timer = setTimeout(() => onChooser?.(), 700);
       try { return await loading; } finally { clearTimeout(timer); }
     },

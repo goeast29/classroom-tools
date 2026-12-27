@@ -7,19 +7,11 @@ App.register("compress", () => {
     action: "용량 줄이기",
     zipName: "용량 줄인 파일",
     formats: "JPG, PNG, WebP, HEIC, BMP, AVIF, PDF",
-    controls: `
-      <div class="field">
-        <label for="cp-level">줄이는 정도</label>
-        <select id="cp-level">
-          <option value="low">조금 (화질 우선)</option>
-          <option value="mid" selected>보통</option>
-          <option value="high">많이 (용량 우선)</option>
-        </select>
-      </div>`,
+    controls: App.choiceHtml("cp-level", "줄이는 정도", [["low", "선명하게"], ["mid", "보통"], ["high", "작게"]], "mid"),
     accepts: (kind) => kind !== "gif",   // 움직이는 GIF 가 멈춰 버린다
 
     async run(item, { used, step, stopped }) {
-      const level = document.getElementById("cp-level").value, base = Files.baseName(item.file.name), before = item.file.size;
+      const level = App.choice("cp-level").value, base = Files.baseName(item.file.name), before = item.file.size;
       const small = item.kind === "pdf"
         ? await Shrink.pdf(item.file, level, { step, stopped })
         : await Shrink.image(item.file, item.kind, level);

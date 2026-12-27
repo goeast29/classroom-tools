@@ -19,7 +19,11 @@ App.register("ocr", () => {
   function render() {
     safe.textContent = useGoogle() ? SEND : SAFE;
     safe.classList.toggle("is-warning", useGoogle());
-    go.hidden = !picture;
+    safe.previousElementSibling.firstElementChild.setAttribute("href", useGoogle() ? "#i-send" : "#i-lock");
+    go.disabled = !picture;
+    go.classList.toggle("btn--make", !job);
+    $("empty").hidden = Boolean(picture);
+    text.hidden = $("take").hidden = !picture;
     go.textContent = job ? "멈추기" : useGoogle() ? "구글 AI로 글자 추출" : "글자 추출";
     drop.classList.toggle("is-small", Boolean(picture));
     preview.hidden = !picture;
@@ -68,7 +72,7 @@ App.register("ocr", () => {
 
   const PROBLEM = {
     file: "인터넷 주소로 열었을 때만 쓸 수 있어요.",
-    denied: "이 키로는 구글 AI를 쓸 수 없어요. 새 키를 만들어 주세요.",
+    denied: "이 API 키로는 구글 AI를 쓸 수 없어요. 새 API 키를 만들어 주세요.",
     limit: "구글 AI를 무료로 쓸 수 있는 횟수를 넘었어요. 잠시 뒤 다시 하거나 ‘이 기기에서’로 바꿔 주세요.",
     busy: "구글 AI가 붐벼요. 잠시 뒤 다시 해 주세요.",
     timeout: "구글 AI의 응답이 늦어요. 다시 해 주세요.",
@@ -89,7 +93,7 @@ App.register("ocr", () => {
       if (job !== mine) return;
       if (e.kind === "stopped") say("멈췄어요.");
       else if (e.kind === "key") {
-        say("구글 AI 키가 맞지 않아요.", true);
+        say("구글 AI API 키가 맞지 않아요.", true);
         const a = document.createElement("a");
         a.href = "#/settings";
         a.textContent = "설정 열기";

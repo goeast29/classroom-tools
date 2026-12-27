@@ -15,15 +15,7 @@ App.register("convert", () => {
     zipName: "변환한 파일",
     formats: "JPG, PNG, WebP, HEIC, GIF, BMP, AVIF, PDF",
     controls: `
-      <div class="field">
-        <label for="cv-format">바꿀 형식</label>
-        <select id="cv-format">
-          <option value="jpg">JPG</option>
-          <option value="png">PNG</option>
-          <option value="webp">WebP</option>
-          <option value="pdf">PDF</option>
-        </select>
-      </div>
+      ${App.choiceHtml("cv-format", "바꿀 형식", [["jpg", "JPG"], ["png", "PNG"], ["webp", "WebP"], ["pdf", "PDF"]], "jpg")}
       <label class="check"><input type="checkbox" id="cv-merge" checked> PDF 한 개로 합치기</label>`,
     accepts: () => true,
     ordered: (items) => Boolean(format) && format.value === "pdf" && merge.checked && images(items).length > 1,
@@ -73,7 +65,7 @@ App.register("convert", () => {
   };
 
   FileTool.create(box, options);
-  format = document.getElementById("cv-format");
+  format = App.choice("cv-format");
   merge = document.getElementById("cv-merge");
   format.addEventListener("change", () => { formatTouched = true; });
   options.update({ items: [] });
