@@ -8,7 +8,7 @@ window.App = (() => {
       icon: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM19 14h1M14 19v1"/>' },
     { id: "short", ready: true, name: "단축 URL", desc: "긴 주소를 숏.한국 주소로 줄여요.",
       icon: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>' },
-    { id: "convert", ready: false, name: "파일 변환", desc: "PDF, JPG, HEIC 같은 파일의 형식을 바꿔요.",
+    { id: "convert", ready: true, name: "파일 변환", desc: "PDF, JPG, HEIC 같은 파일의 형식을 바꿔요.",
       icon: '<path d="M4 9h15M15 5l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>' },
     { id: "compress", ready: false, name: "용량 줄이기", desc: "이미지와 PDF의 용량을 줄여요.",
       icon: '<path d="M12 3v6M9 6.5l3 3 3-3M12 21v-6M9 17.5l3-3 3 3M4 12h16"/>' },

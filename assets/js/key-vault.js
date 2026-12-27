@@ -20,8 +20,8 @@ window.KeyVault = (() => {
   return {
     supported,
     whyNot: supported ? "" : isFile
-      ? "지금은 컴퓨터에 있는 파일을 바로 열어서 이 기능을 쓸 수 없어요. 인터넷 주소로 열면 쓸 수 있어요."
-      : "이 브라우저에서는 쓸 수 없어요. 컴퓨터나 안드로이드의 Chrome 또는 Edge에서 열어 주세요.",
+      ? "인터넷 주소로 열었을 때만 쓸 수 있어요."
+      : "Chrome이나 Edge에서만 쓸 수 있어요.",
 
     // Chrome 의 저장 창을 띄운다. 사용자가 실제로 저장을 눌렀는지는 사이트가 알 수 없다.
     async save(keys) {

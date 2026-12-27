@@ -8,7 +8,7 @@
 |---|---|---|
 | 1 | 기본 틀, QR코드 | 완료 |
 | 2 | 단축 URL (숏.한국 API), 설정 | 완료 |
-| 3 | 파일 변환 (이미지, PDF, HEIC) | 준비 중 |
+| 3 | 파일 변환 (이미지, PDF, HEIC) | 완료 |
 | 4 | 용량 줄이기 (이미지, PDF) | 준비 중 |
 | 5 | 글자 추출 (Gemini API, 기기 내 인식) | 준비 중 |
 | 6 | 앱으로 설치, GitHub Pages 배포 | 준비 중 |
@@ -26,5 +26,11 @@
 - `assets/js/qr-panel.js`: 여러 도구가 함께 쓰는 QR코드 상자
 - `assets/js/short-api.js`: 숏.한국 호출과 키 보관
 - `assets/js/key-vault.js`: 키를 Chrome 비밀번호 관리자에 저장하고 불러오기
+- `assets/js/files.js`: 파일 종류 알아내기, 사진·PDF 변환, ZIP 만들기
 - `assets/js/tools/`: 도구마다 파일 하나
-- `assets/vendor/`: 외부 라이브러리. [qrcode-generator](https://www.npmjs.com/package/qrcode-generator) 2.0.4 (MIT)
+- `assets/vendor/`: 외부 라이브러리 (수정하지 않은 원본)
+  - [qrcode-generator](https://www.npmjs.com/package/qrcode-generator) 2.0.4 (MIT)
+  - [heic-to](https://www.npmjs.com/package/heic-to) 1.6.7 (LGPL-3.0)
+  - [pdfjs-dist](https://www.npmjs.com/package/pdfjs-dist) 6.5.438 (Apache-2.0)
+  - [pdf-lib](https://www.npmjs.com/package/pdf-lib) 1.17.1 (MIT)
+  - [fflate](https://www.npmjs.com/package/fflate) 0.8.4 (MIT)
