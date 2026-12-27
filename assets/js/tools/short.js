@@ -79,7 +79,7 @@ App.register("short", () => {
         await make();
       } catch (e) {
         // 다른 컴퓨터에서 키를 바꿨다면 Chrome 에 새 키가 있을 수 있다. 있으면 그 키로 한 번 더 해 본다.
-        if (e.kind !== "key" || await ShortApi.restore() !== "ok") throw e;
+        if (e.kind !== "key" || (await Keys.restore()).short !== "ok") throw e;
         await make();
       }
       result.scrollIntoView({ block: "nearest" });
@@ -109,9 +109,9 @@ App.register("short", () => {
   return async () => {
     render();
     const choose = () => { $("no-key").hidden = true; $("loaded").textContent = "Chrome에 저장된 키가 있어요. Chrome이 띄운 창에서 ‘교실 도구’를 골라 주세요."; };
-    const found = await ShortApi.autoRestore(choose);
+    const found = await Keys.autoRestore(choose);
     render();
-    if (found === "ok") { $("loaded").textContent = "Chrome에 저장된 키를 불러왔어요."; }
+    if (found.short === "ok") { $("loaded").textContent = "Chrome에 저장된 키를 불러왔어요."; }
     else $("loaded").textContent = "";
   };
 });

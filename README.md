@@ -10,7 +10,7 @@
 | 2 | 단축 URL (숏.한국 API), 설정 | 완료 |
 | 3 | 파일 변환 (이미지, PDF, HEIC) | 완료 |
 | 4 | 용량 줄이기 (이미지, PDF) | 완료 |
-| 5 | 글자 추출 (Gemini API, 기기 내 인식) | 준비 중 |
+| 5 | 글자 추출 (기기 내 인식, Gemini API) | 완료 |
 | 6 | 앱으로 설치, GitHub Pages 배포 | 준비 중 |
 
 ## 지킬 것
@@ -24,7 +24,10 @@
 - `index.html`: 모든 도구의 화면
 - `assets/js/app.js`: 도구 목록과 화면 전환 (새 도구를 더하는 방법도 여기에 적혀 있음)
 - `assets/js/qr-panel.js`: 여러 도구가 함께 쓰는 QR코드 상자
-- `assets/js/short-api.js`: 숏.한국 호출과 키 보관
+- `assets/js/keys.js`: 서비스별 API 키 보관
+- `assets/js/short-api.js`: 숏.한국 호출
+- `assets/js/gemini-api.js`: 구글 AI(Gemini) 호출
+- `assets/js/ocr-worker.js`: 컴퓨터 안에서 글자 읽기 (구글 AI 없이)
 - `assets/js/key-vault.js`: 키를 Chrome 비밀번호 관리자에 저장하고 불러오기
 - `assets/js/files.js`: 파일 종류 알아내기, 사진·PDF 변환, ZIP 만들기
 - `assets/js/file-tool.js`: 파일 여러 개를 받아 처리하는 공용 화면
@@ -37,3 +40,5 @@
   - [pdf-lib](https://www.npmjs.com/package/pdf-lib) 1.17.1 (MIT)
   - [fflate](https://www.npmjs.com/package/fflate) 0.8.4 (MIT)
   - [upng-js](https://www.npmjs.com/package/upng-js) 2.1.0 (MIT)
+  - [onnxruntime-web](https://www.npmjs.com/package/onnxruntime-web) 1.31.1 (MIT)
+  - PaddleOCR 모델 (Apache-2.0): 줄 찾기 PP-OCRv6 tiny, 한국어 인식 PP-OCRv5 mobile. [ONNX로 바꾼 파일](https://huggingface.co/snowfluke/ppu-paddle-ocr-models)을 이름만 바꿔 담음

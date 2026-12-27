@@ -12,7 +12,7 @@ window.App = (() => {
       icon: '<path d="M4 9h15M15 5l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>' },
     { id: "compress", ready: true, name: "용량 줄이기", desc: "이미지와 PDF의 용량을 줄여요.",
       icon: '<path d="M12 3v6M9 6.5l3 3 3-3M12 21v-6M9 17.5l3-3 3 3M4 12h16"/>' },
-    { id: "ocr", ready: false, name: "글자 추출", desc: "스크린샷 속 글자를 텍스트로 옮겨요.",
+    { id: "ocr", ready: true, name: "글자 추출", desc: "스크린샷 속 글자를 텍스트로 옮겨요.",
       icon: '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 9h8M12 9v7"/>' },
   ];
 

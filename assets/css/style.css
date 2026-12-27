@@ -22,7 +22,7 @@ ul { list-style: none; }
 h1, h2 { font-weight: 700; letter-spacing: -0.03em; line-height: 1.25; text-wrap: balance; }
 h1 { font-size: var(--text-h1); }
 a { color: inherit; text-underline-offset: 0.2em; }
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 input { caret-color: var(--color-ink); }
 [hidden] { display: none !important; }
 ::selection { background: var(--color-sun); color: var(--color-ink); }
@@ -91,6 +91,17 @@ main { padding-block: var(--space-xl) var(--space-2xl); }
 .btn:disabled { border-color: var(--color-line); background: transparent; color: color-mix(in oklab, var(--color-ink) 62%, var(--color-morning)); cursor: not-allowed; }
 .status { min-height: 1.6em; font-weight: 600; }
 .status.is-error { color: var(--color-error); }
+
+/* 글자 추출: 왼쪽 사진, 오른쪽 글자 */
+.halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--space-xl); }
+.halves textarea { width: 100%; min-height: 420px; padding: var(--space-md) var(--space-lg); border: 1px solid var(--color-ink); border-radius: var(--radius-sheet); background: var(--color-foam); line-height: 1.7; tab-size: 6; resize: vertical; }
+.halves textarea::placeholder { color: var(--color-ink-2); opacity: 1; }
+.shot { display: block; justify-self: start; max-width: 100%; max-height: 420px; border: 1px solid var(--color-line); border-radius: var(--radius-sheet); }
+.ways { display: flex; flex-wrap: wrap; gap: 0 var(--space-lg); margin: 0; padding: 0; border: 0; }
+.ways legend { padding: 0; font-weight: 700; }
+.ways label { display: flex; align-items: center; gap: var(--space-xs); min-height: 44px; cursor: pointer; }
+.ways input { width: 20px; height: 20px; margin: 0; accent-color: var(--color-ink); cursor: pointer; }
+.safe.is-warning { color: var(--color-error); }
 
 /* 왼쪽 입력, 오른쪽 QR코드 */
 .split { display: grid; grid-template-columns: minmax(0, 1fr) 400px; align-items: start; gap: var(--space-2xl); }
@@ -164,6 +175,8 @@ main { padding-block: var(--space-xl) var(--space-2xl); }
 .big__text { display: -webkit-box; max-width: 100%; max-height: 2.6em; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: clamp(1.25rem, 3vw, 2.5rem); font-weight: 700; line-height: 1.3; text-align: center; overflow-wrap: anywhere; }
 
 @media (max-width: 56rem) {
+  .halves { grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); }
+  .halves textarea { min-height: 280px; }
   .split { grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); }
   .panel { width: 100%; max-width: 400px; justify-self: center; }
 }
