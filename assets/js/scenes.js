@@ -96,6 +96,15 @@ window.Scenes = (() => {
     spell: () => `<rect class="paper" x="14" y="30" width="212" height="100" rx="12"/><path class="line" d="M36 110h168"/>
       <g class="ink" font-size="42" font-weight="750" text-anchor="middle"><text class="go-near" x="52.8" y="95">할</text><text x="101.6" y="95">수</text><text class="go-far" x="167" y="95">있다</text></g>
       <path class="pen go-pen-1" d="M70 44l8 13 8-13"/><path class="pen go-pen-2" d="M118 44l8 13 8-13"/>`,
+    // 원고지에 여섯 글자가 차례로 써지고, 마지막에 글자 수가 나온다. --n 은 써지는 차례.
+    count() {
+      const box = 34, left = 35, top = 27;
+      return `<rect class="paper" x="21" y="15" width="198" height="92" rx="10"/>
+        <path class="squares" d="M${left} ${top}h${box * 5}v${box * 2}h-${box * 5}zM${left} ${top + box}h${box * 5}${[1, 2, 3, 4].map((n) => `M${left + n * box} ${top}v${box * 2}`).join("")}"/>
+        <g class="ink" font-size="23" font-weight="700" text-anchor="middle">${[..."우리반친구"].map((c, i) =>
+          `<text class="go-write" style="--n:${i}" x="${left + box * (i + 0.5)}" y="${top + 25}">${c}</text>`).join("")}<text class="go-write" style="--n:5" x="${left + box / 2}" y="${top + box + 25}">들</text></g>
+        <g class="go-sum"><rect class="sun lift" x="132" y="96" width="76" height="42" rx="11"/><text class="ink" x="170" y="125" font-size="24" font-weight="750" text-anchor="middle">6자</text></g>`;
+    },
     settings: () => `
       <g class="knob"><path d="M52 48h136M52 80h136M52 112h136"/></g>
       <circle class="paper" cx="96" cy="48" r="13"/><circle class="sun lift" cx="150" cy="80" r="13"/><circle class="paper" cx="78" cy="112" r="13"/>`,

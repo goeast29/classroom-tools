@@ -50,13 +50,19 @@ window.QrPanel = (() => {
     const cell = Math.floor(IMAGE_SIZE / total);
     target.width = target.height = cell * total;
     target.setAttribute("aria-label", label);
-    const ctx = target.getContext("2d");
+    paint(target.getContext("2d"), qr, 0, 0, target.width);
+  }
+
+  // 네모난 자리에 QR코드를 그린다. 칸이 흐려지지 않게 화소에 딱 맞춘다.
+  function paint(ctx, qr, x, y, side) {
+    const count = qr.getModuleCount(), cell = Math.floor(side / (count + QUIET * 2)), gap = (side - cell * count) / 2;
+    const left = Math.round(x + gap), top = Math.round(y + gap);
     ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, target.width, target.height);
+    ctx.fillRect(x, y, side, side);
     ctx.fillStyle = "#000";
     for (let r = 0; r < count; r++)
       for (let c = 0; c < count; c++)
-        if (qr.isDark(r, c)) ctx.fillRect((c + QUIET) * cell, (r + QUIET) * cell, cell, cell);
+        if (qr.isDark(r, c)) ctx.fillRect(left + c * cell, top + r * cell, cell, cell);
   }
 
   // 크게 보기 창은 하나를 함께 쓴다.
@@ -143,5 +149,5 @@ window.QrPanel = (() => {
     };
   }
 
-  return { create };
+  return { create, encode, paint };
 })();

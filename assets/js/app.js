@@ -12,6 +12,7 @@ window.App = (() => {
     { id: "pdf", name: "PDF 합치기·나누기" },
     { id: "face", name: "얼굴 가리기" },
     { id: "spell", name: "맞춤법 검사" },
+    { id: "count", name: "글자 수 세기" },
   ];
   const PAGES = [...TOOLS, { id: "settings", name: "설정" }];
 

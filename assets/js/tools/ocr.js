@@ -170,7 +170,8 @@ App.register("ocr", () => {
 
   return () => {
     // 구글 AI는 키를 넣은 사람에게만 보인다.
-    ways.hidden = !GeminiApi.account();
-    render();
+    const update = () => { ways.hidden = !GeminiApi.account(); render(); };
+    update();
+    Keys.fill("gemini", $("loaded"), update);
   };
 });

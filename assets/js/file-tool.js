@@ -28,7 +28,7 @@ window.FileTool = (() => {
         <div class="drop" data-drop>
           <input id="${options.id}-files" data-autofocus type="file" multiple accept="image/*,.heic,.heif,application/pdf,.pdf">
           <label for="${options.id}-files" class="btn"><svg class="ico" aria-hidden="true"><use href="#i-add"/></svg>파일 고르기</label>
-          <p class="drop__or">또는 여기에 끌어다 놓기</p>
+          <p class="drop__or">또는 끌어다 놓기, Ctrl+V</p>
           <p class="drop__kinds">${options.formats}</p>
         </div>
         <div class="controls" data-tools>${options.controls}</div>
@@ -50,6 +50,7 @@ window.FileTool = (() => {
     const controls = [...tools.querySelectorAll("select, input")];
 
     let items = [], merged = null, state = "ready";   // ready | working | done
+    let captured = 0;                 // 붙여넣은 캡처의 수
     let stop = false, hint = false;   // hint: 지금 보이는 글이 problem() 의 글인지
     const value = (v) => (typeof v === "function" ? v() : v);
 
@@ -214,6 +215,14 @@ window.FileTool = (() => {
       e.preventDefault();
       drop.classList.remove("is-over");
       add(e.dataTransfer.files);
+    });
+
+    // 캡처한 사진이나 복사한 파일을 Ctrl+V 로 넣는다. 캡처는 이름이 모두 image.png 라 알아볼 이름을 붙인다.
+    addEventListener("paste", (e) => {
+      const files = [...(e.clipboardData?.files || [])];
+      if (view.hidden || !files.length || state === "working") return;
+      e.preventDefault();
+      add(files.map((f) => (f.name === "image.png" ? new File([f], `캡처 ${++captured}.png`, { type: f.type }) : f)));
     });
 
     render();

@@ -248,5 +248,8 @@ App.register("spell", () => {
     }
   });
 
-  return render;
+  return () => {
+    render();
+    Keys.fill("gemini", $("loaded"), render, $("no-key"));
+  };
 });

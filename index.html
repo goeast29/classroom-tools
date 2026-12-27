@@ -40,6 +40,7 @@
   <script src="assets/js/tools/pdf.js" defer></script>
   <script src="assets/js/tools/face.js" defer></script>
   <script src="assets/js/tools/spell.js" defer></script>
+  <script src="assets/js/tools/count.js" defer></script>
   <script src="assets/js/tools/settings.js" defer></script>
   <script src="assets/js/start.js" defer></script>
 </head>
@@ -69,13 +70,31 @@
       </div>
       <div class="work">
         <div class="pane">
-          <div class="field field--fill">
+          <div data-qr-mode></div>
+          <div class="field field--fill" data-qr-one-box>
             <label for="qr-input">웹 주소</label>
             <textarea id="qr-input" class="address" data-autofocus inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: padlet.com/우리반" aria-describedby="qr-note"></textarea>
             <p class="note" id="qr-note" aria-live="polite"></p>
           </div>
+          <div class="field field--fill" data-qr-many-box hidden>
+            <label for="qr-list">한 줄에 하나씩, 이름과 주소</label>
+            <textarea id="qr-list" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="1모둠 padlet.com/우리반1&#10;2모둠 padlet.com/우리반2" aria-describedby="qr-list-note"></textarea>
+            <p class="note" id="qr-list-note" data-qr-list-note aria-live="polite"></p>
+            <div data-qr-per-box></div>
+          </div>
         </div>
-        <div class="pane pane--out" data-qr-panel></div>
+        <div class="pane pane--out">
+          <div class="panel" data-qr-panel></div>
+          <div class="panel" data-qr-many hidden>
+            <p class="empty" data-qr-many-empty>인쇄할 종이가 여기에 나타나요</p>
+            <div class="paper-pages" data-qr-pages hidden></div>
+            <div class="do" data-qr-many-do hidden>
+              <p class="note" data-qr-amount role="status"></p>
+              <button type="button" class="btn btn--take" data-qr-save>PDF로 저장</button>
+              <p class="note" data-qr-saved role="status"></p>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -170,6 +189,7 @@
             <p class="drop__or">또는 캡처한 뒤 Ctrl+V</p>
           </div>
           <canvas class="shot" data-ocr-preview role="img" aria-label="고른 사진" hidden></canvas>
+          <p class="note" data-ocr-loaded role="status"></p>
           <fieldset class="field choice" data-ocr-ways hidden>
             <legend>읽는 방법</legend>
             <div class="choice__row">
@@ -244,6 +264,7 @@
       </div>
       <div class="work" data-spell-work>
         <div class="pane">
+          <p class="note" data-spell-loaded role="status"></p>
           <p class="notice" data-spell-no-key hidden>구글 AI API 키가 있어야 검사할 수 있어요. <a href="#/settings">설정에서 API 키 넣기</a></p>
           <div class="field field--fill" data-spell-write>
             <label for="spell-text">검사할 글</label>
@@ -275,6 +296,35 @@
         <div class="fixes__more" data-spell-more hidden><p class="note is-error"></p><button type="button" class="btn btn--small">이어서 검사</button></div>
         <ul data-spell-list></ul>
       </section>
+    </section>
+
+    <section data-view="count" hidden>
+      <div class="head">
+        <div class="head__pic" data-scene="count"></div>
+        <div>
+          <h1>글자 수 세기</h1>
+          <p class="safe"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg><span>글이 인터넷으로 나가지 않아 안전해요.</span></p>
+        </div>
+      </div>
+      <div class="work">
+        <div class="pane">
+          <div class="field field--fill">
+            <label for="count-text">글</label>
+            <textarea id="count-text" data-autofocus spellcheck="false" placeholder="글을 쓰거나 붙여넣으세요"></textarea>
+          </div>
+        </div>
+        <div class="pane pane--out">
+          <dl class="counts">
+            <div><dt>글자 수</dt><dd data-count-letters>0</dd></div>
+            <div><dt>빈칸 빼고</dt><dd data-count-bare>0</dd></div>
+            <div><dt>바이트</dt><dd data-count-bytes>0</dd></div>
+          </dl>
+          <div data-count-limits></div>
+          <div class="gauge" data-count-gauge aria-hidden="true" hidden><i data-count-bar></i></div>
+          <p class="note" data-count-left role="status"></p>
+          <p class="note counts__rule">2026학년도 학교생활기록부 기재요령 기준이에요. 한글 3바이트, 영문·숫자와 엔터 1바이트.</p>
+        </div>
+      </div>
     </section>
 
     <section data-view="settings" hidden>

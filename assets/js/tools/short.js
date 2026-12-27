@@ -106,12 +106,8 @@ App.register("short", () => {
     }
   });
 
-  return async () => {
+  return () => {
     render();
-    const choose = () => { $("no-key").hidden = true; $("loaded").textContent = "Chrome에 저장된 API 키가 있어요. Chrome이 띄운 창에서 ‘숏.한국 API 키’를 골라 주세요."; };
-    const found = await Keys.autoRestore("short", choose);
-    render();
-    if (found.short === "ok") { $("loaded").textContent = "Chrome에 저장된 API 키를 불러왔어요."; }
-    else $("loaded").textContent = "";
+    Keys.fill("short", $("loaded"), render, $("no-key"));
   };
 });

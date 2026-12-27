@@ -4,7 +4,8 @@ window.Keys = (() => {
   const services = {};   // 이름 → check(키): 맞는지 확인하고 함께 적어 둘 정보를 돌려준다. 틀린 키면 kind 가 "key" 인 오류를 던진다.
   const place = (name) => `classroom-tools.${name}`;
   const paused = (name) => `classroom-tools.${name}.paused`;   // 사용자가 키를 지운 컴퓨터에서는 저절로 불러오지 않는다
-  let tried = false;
+  const asked = (name) => `classroom-tools.${name}.asked`;     // 저절로 불러오려다 못 불러온 때. 하루 동안 다시 묻지 않는다
+  const DAY = 86400000, tried = new Set();
 
   function load(name) {
     try { return JSON.parse(localStorage.getItem(place(name))) || null; } catch { return null; }
@@ -14,6 +15,7 @@ window.Keys = (() => {
     try {
       localStorage.setItem(place(name), JSON.stringify(account));
       localStorage.removeItem(paused(name));
+      localStorage.removeItem(asked(name));
       return true;
     } catch { return false; }
   }
@@ -51,19 +53,37 @@ window.Keys = (() => {
     return result;
   }
 
+  // 바라는 키가 없는 컴퓨터에서 화면을 열면 한 번만 저절로 불러온다. want 가 없으면(설정) 키가 하나도 없을 때만.
+  async function autoRestore(want, onChooser) {
+    const names = want ? [want] : Object.keys(services), mark = want || "any";
+    let off = false;
+    try { off = names.some((n) => localStorage.getItem(paused(n)) || Date.now() - localStorage.getItem(asked(n)) < DAY); } catch { /* 저장이 막힌 브라우저 */ }
+    if (tried.has(mark) || off || names.some(load)) return {};
+    tried.add(mark);
+    let chosen = false;
+    const result = await restore(want, () => { chosen = true; onChooser?.(); });
+    // 창을 닫았거나 다른 키를 골랐다. 화면을 열 때마다 창이 뜨지 않게 한다.
+    if (want && !load(want) && (chosen || Object.values(result).some((r) => r !== "none"))) {
+      try { localStorage.setItem(asked(want), Date.now()); } catch { /* 저장이 막힌 브라우저 */ }
+    }
+    return result;
+  }
+
   return {
     create,
     restore,
+    autoRestore,
     account: load,
 
-    // 키가 하나도 없는 컴퓨터에서 화면을 열면 한 번만 저절로 불러온다.
-    async autoRestore(want, onChooser) {
-      const names = Object.keys(services);
-      let off = false;
-      try { off = names.some((n) => localStorage.getItem(paused(n))); } catch { /* 저장이 막힌 브라우저 */ }
-      if (tried || off || names.some(load)) return {};
-      tried = true;
-      return restore(want, onChooser);
+    // 도구 화면을 열 때 부른다. 그 도구의 키를 저절로 불러오고 note 에 알린다. noKey 는 키가 없다는 안내.
+    async fill(name, note, render, noKey) {
+      const label = KeyVault.idOf(name);
+      const found = await autoRestore(name, () => {
+        if (noKey) noKey.hidden = true;
+        note.textContent = `Chrome에 저장된 API 키가 있어요. Chrome이 띄운 창에서 ‘${label}’를 골라 주세요.`;
+      });
+      render();
+      note.textContent = found[name] === "ok" ? "Chrome에 저장된 API 키를 불러왔어요." : "";
     },
 
     // 키 하나를 Chrome 에 저장한다. 결과: "saved" | "asked"(저장됐는지 알 수 없음) | "failed"
