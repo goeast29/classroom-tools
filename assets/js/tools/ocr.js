@@ -154,7 +154,7 @@ App.register("ocr", () => {
 
   addEventListener("paste", (e) => {
     if (view.hidden) return;
-    const file = [...e.clipboardData.files].find((f) => f.type.startsWith("image/")) || e.clipboardData.files[0];
+    const files = Files.pasted(e), file = files.find((f) => f.type.startsWith("image/")) || files[0];
     if (file) { e.preventDefault(); take(file); }
     else if (e.target !== text) say("복사한 사진이 없어요. 화면을 캡처한 뒤 다시 붙여넣어 주세요.", true);
   });

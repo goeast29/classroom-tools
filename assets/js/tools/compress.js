@@ -80,9 +80,10 @@ App.register("compress", () => {
       let small;
       try { small = await wait(make(item, level), stopped); } finally { item.watch = null; }
       if (!small) {
-        item.result = `${Files.size(before)}, 더 줄일 수 없어 그대로예요`;
+        const clean = item.kind === "jpg" ? await Files.cleanJpeg(item.file) : null;
+        item.result = `${Files.size(before)}, 더 줄일 수 없어 ${clean ? "촬영 위치 같은 정보만 지웠어요" : "그대로예요"}`;
         const ext = item.file.name.match(/\.([^.]+)$/)?.[1] || item.kind;
-        return [{ name: Files.unique(used, base, ext), blob: item.file }];
+        return [{ name: Files.unique(used, base, ext), blob: clean || item.file, same: true }];
       }
       const changed = small.ext !== item.kind ? `, ${small.ext.toUpperCase()}로 바뀜` : "";
       item.result = `${Files.size(before)} → ${Files.size(small.blob.size)} (${Math.round((1 - small.blob.size / before) * 100)}% 줄어듦${changed})`;
@@ -91,7 +92,7 @@ App.register("compress", () => {
 
     summary(items) {
       const before = sum(items.map((i) => i.file.size)), after = sum(items.flatMap((i) => i.outputs.map((o) => o.blob.size)));
-      if (after >= before) return "이미 충분히 작아요.";
+      if (after >= before || items.every((i) => !i.outputs.length || i.outputs[0].same)) return "이미 충분히 작아요.";
       return items.length > 1 ? `모두 ${Files.size(before)}에서 ${Files.size(after)}로 줄었어요.` : "다 줄였어요.";
     },
   });

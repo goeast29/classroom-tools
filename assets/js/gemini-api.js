@@ -47,8 +47,8 @@ window.GeminiApi = (() => {
   });
 
   // 한 모델에 물어 글로 된 답을 받는다.
-  async function askOne(model, input, { signal, thinking, format, wait }) {
-    const reply = await request("interactions", Keys.account("gemini")?.key, {
+  async function askOne(model, input, { key, signal, thinking, format, wait }) {
+    const reply = await request("interactions", key, {
       method: "POST",
       body: JSON.stringify({
         model,
@@ -72,7 +72,7 @@ window.GeminiApi = (() => {
   const REST = 1000;   // 같은 모델에 다시 묻기 전에 쉬는 시간
 
   // 답이 late 안에 오지 않거나 실패하면 다음 차례에도 함께 묻고, 먼저 온 답을 쓴다. wait 는 한 번 물어 기다리는 가장 긴 시간, order 는 물을 모델의 차례, most 는 모두 합쳐 기다리는 가장 긴 시간
-  function askFast(input, { signal, format, read, late, wait, order, most }) {
+  function askWith(key, input, { signal, format, read, late, wait, order, most }) {
     const control = new AbortController(), off = new Set(), over = most && setTimeout(() => control.abort(), most);
     return new Promise((resolve, reject) => {
       let next = 0, running = 0, first = null, timer = 0, closed = false;
@@ -84,7 +84,7 @@ window.GeminiApi = (() => {
         const again = order.indexOf(model) < next++;
         running++;
         soon(late);
-        askOne(model, input, { signal: control.signal, thinking: "minimal", format, wait }).then(read).then(resolve, (e) => {
+        askOne(model, input, { key, signal: control.signal, thinking: "minimal", format, wait }).then(read).then(resolve, (e) => {
           running--;
           // 기다리면 풀리는 1분 한도를 먼저 알리고, 하루 한도는 모든 모델이 그럴 때만 알린다.
           if (!first || (e.kind === "limit" && first.kind !== "limit") || first.kind === "daily") first = e;
@@ -97,6 +97,24 @@ window.GeminiApi = (() => {
       signal.addEventListener("abort", () => { reject(fail("stopped")); control.abort(); }, { once: true });
       if (signal.aborted) reject(fail("stopped")); else start();
     }).finally(() => { clearTimeout(over); control.abort(); });
+  }
+
+  // 다른 컴퓨터에서 키를 바꿨다면 Chrome 에 새 키가 있을 수 있다. 있으면 그 키로 한 번 더 묻는다.
+  // 여러 묶음이 함께 거절당해도 Chrome 에는 한 번만 묻는다.
+  const renewals = new Map(), current = () => Keys.account("gemini")?.key;
+  async function askFast(input, options) {
+    const key = current();
+    try { return await askWith(key, input, options); } catch (e) {
+      if (!["key", "denied"].includes(e.kind)) throw e;
+      if (current() === key) {
+        if (!renewals.has(key)) renewals.set(key, Keys.restore("gemini").catch(() => {}));
+        // Chrome 이 띄운 창을 두고 멈추기를 누르면 기다리지 않는다
+        await Promise.race([renewals.get(key), new Promise((resolve) => options.signal.addEventListener("abort", resolve, { once: true }))]);
+      }
+      if (options.signal.aborted) throw fail("stopped");
+      if (!current() || current() === key) throw e;
+      return askWith(current(), input, options);
+    }
   }
 
   return {

@@ -27,8 +27,9 @@ App.register("convert", () => {
     async run(item, { used, step, stopped }) {
       const to = format.value, base = Files.baseName(item.file.name);
       if (item.kind === to) {
-        item.result = `이미 ${LABEL[to]}라 그대로예요`;
-        return [{ name: Files.unique(used, base, to), blob: item.file }];
+        const clean = to === "jpg" ? await Files.cleanJpeg(item.file) : null;
+        item.result = clean ? "이미 JPG라 촬영 위치 같은 정보만 지웠어요" : `이미 ${LABEL[to]}라 그대로예요`;
+        return [{ name: Files.unique(used, base, to), blob: clean || item.file }];
       }
       let outputs = [];
       if (to === "pdf") outputs = [{ name: Files.unique(used, base, "pdf"), blob: await Files.imagesToPdf([{ blob: item.file, kind: item.kind }]) }];

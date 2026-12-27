@@ -2,9 +2,11 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
+  <!-- 이 사이트와 숏.한국, 구글 AI 말고는 어디에도 연결하지 못하게 한다. API 키가 다른 곳으로 새지 않게 하는 울타리. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data: https://xn--0p4b.xn--3e0b707e https://generativelanguage.googleapis.com; img-src 'self' blob: data:; font-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>교실 도구</title>
-  <meta name="description" content="QR코드, 주소 단축, 파일 변환, 용량 압축, 글자 추출, PDF 합치기와 나누기, 얼굴 가리기, 맞춤법 검사 등 교사가 자주 쓰는 기능을 모은 웹 도구입니다.">
+  <meta name="description" content="QR코드, 주소 단축, 파일 변환, 용량 압축, 글자 추출, PDF 합치기와 나누기, 얼굴 가리기, 맞춤법 검사, 글자 수 세기 등 교사가 자주 쓰는 기능을 모은 웹 도구입니다.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="goeast29">
   <meta property="og:title" content="교실 도구">
@@ -237,7 +239,7 @@
           <div class="drop" data-face-drop>
             <input id="face-files" data-autofocus type="file" multiple accept="image/*,.heic,.heif">
             <label for="face-files" class="btn"><svg class="ico" aria-hidden="true"><use href="#i-add"/></svg>사진 고르기</label>
-            <p class="drop__or">또는 여기에 끌어다 놓기</p>
+            <p class="drop__or">또는 끌어다 놓기, Ctrl+V</p>
             <p class="drop__kinds">JPG, PNG, WebP, HEIC, GIF, BMP, AVIF</p>
           </div>
           <div class="controls" data-face-ways></div>

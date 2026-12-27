@@ -19,6 +19,7 @@ window.App = (() => {
   const starters = {};
   const onShow = {};
   let current = "home", target = "home";   // 지금 보이는 화면, 마지막으로 열기로 한 화면
+  let homeTop = 0;                         // 첫 화면에서 보던 자리
   let pressed = null;                      // 방금 누른 썸네일
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -52,6 +53,7 @@ window.App = (() => {
     const page = PAGES.find((p) => p.id === id);
     // 뒤로: 도구에서는 첫 화면으로, 설정에서는 설정을 열기 전에 보던 화면으로
     if (id === "settings" && current !== id) document.querySelector('[data-view="settings"] .back').href = current === "home" ? "#/" : `#/${current}`;
+    if (current === "home" && id !== "home") homeTop = window.scrollY;
     current = id;
     document.querySelectorAll("[data-view]").forEach((v) => { v.hidden = v.dataset.view !== id; });
     document.querySelectorAll(".bar nav a").forEach((a) => {
@@ -64,7 +66,7 @@ window.App = (() => {
       onShow[id]?.();
     }
     if (moveFocus) {
-      window.scrollTo(0, 0);
+      window.scrollTo(0, page ? 0 : homeTop);   // 뒤로 오면 보던 자리로
       (document.querySelector(`[data-view="${id}"] [data-autofocus]`) || document.getElementById("main")).focus({ preventScroll: true });
     }
   }
@@ -101,6 +103,16 @@ window.App = (() => {
         if (!document.querySelector("[data-view]:not([hidden]) .drop")) e.dataTransfer.dropEffect = "none";
       });
       addEventListener("hashchange", () => { if (location.hash !== "#main") go(); });
+    },
+
+    // 손으로 쓰거나 고친 글이 있으면 창을 닫거나 새로고침하기 전에 브라우저가 한 번 묻는다. 글은 저장하지 않는다.
+    // 붙여넣기만 한 글은 다른 곳에 있으니 묻지 않고, 모두 복사해 간 뒤에도 묻지 않는다. more: 따로 물어야 할 때 true
+    askBeforeLeaving(text, more = () => false) {
+      let typed = false;
+      text.addEventListener("input", (e) => { typed = Boolean(text.value.trim()) && (typed || !/Paste|Drop/.test(e.inputType)); });
+      for (const kind of ["copy", "cut"]) text.addEventListener(kind, () => { if (text.selectionEnd - text.selectionStart >= text.value.trim().length) typed = false; });
+      addEventListener("beforeunload", (e) => { if (typed || more()) e.preventDefault(); });
+      return { saved() { typed = false; } };
     },
 
     // 여러 개 중 하나를 고르는 칸(.choice)을 select 처럼 다룬다.

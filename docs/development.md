@@ -51,6 +51,7 @@
 - `assets/js/install.js`: 앱으로 설치하기, 인터넷 없이 쓸 준비
 - `sw.js`: 받은 파일을 저장해 두고 인터넷이 없을 때 쓰기
 - `manifest.webmanifest`, `assets/icons/`: 앱 이름과 아이콘
+- `index.html` 맨 위의 `Content-Security-Policy`: 이 사이트, 숏.한국, 구글 AI 말고는 연결을 막습니다. 새 외부 서비스를 쓰려면 `connect-src`에 주소를 더합니다. `'unsafe-eval'`은 HEIC 변환 라이브러리에 필요합니다.
 - `assets/js/tools/`: 도구마다 파일 하나
 - `assets/vendor/`: 외부 라이브러리 (수정하지 않은 원본). 이 폴더를 바꾸면 `sw.js`의 `VENDOR` 숫자를 올리고 `files.json`(인터넷 없이 쓸 때 받을 파일 목록)을 고칩니다.
   - [SUIT](https://github.com/sun-typeface/SUIT) 2.0.5 (OFL-1.1)

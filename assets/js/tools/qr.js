@@ -29,24 +29,52 @@ App.register("qr", () => {
   const MOST = 120, W = 1984, H = 2806, EDGE = 110;   // A4, 240dpi
   const GRID = { 4: [2, 2], 6: [2, 3], 12: [3, 4] };
   const FONT = '"SUIT Variable", "Malgun Gothic", sans-serif';
-  let cards = [], timer = 0;
+  const CLEAR = 5;   // 작은 네모 한 칸이 이보다 작으면(약 0.5mm) 휴대폰으로 잘 안 찍힌다
+  let cards = [], ready = false, saving = false, timer = 0;
 
-  // 한 줄에 하나. 주소 앞에 쓴 말은 이름이 된다. 엑셀에서 두 칸을 복사해 넣어도 된다.
+  // 한 줄에서 이름과 주소를 나눈다. 엑셀에서 두 칸을 복사해 넣어도, 쉼표나 쌍점으로 나눠 써도 된다. 주소가 없으면 null
+  function split(line) {
+    const words = line.split(/\s+/), last = words.pop(), isUrl = (t) => Address.read(t)?.isUrl;
+    let name = words.join(" "), address = last;
+    if (!isUrl(last)) {
+      const cut = [...last.matchAll(/[,;:|，；：]/g)].find((m) => isUrl(last.slice(m.index + 1)));
+      if (!cut) return null;
+      name = `${name} ${last.slice(0, cut.index)}`;
+      address = last.slice(cut.index + 1);
+    }
+    if (/https?:\/\//i.test(name)) return null;   // 한 줄에 주소가 둘
+    return { name: name.replace(/[\s,;:|，；：]+$/, "").trim(), address: Address.read(address) };
+  }
+
+  // 잘못된 줄이 있어도 나머지는 보여준다. 지금 쓰고 있는 줄은 다 쓸 때까지 잘못됐다고 하지 않는다.
   function read() {
-    const lines = list.value.split(/\r?\n/), bad = [];
+    const lines = list.value.split(/\r?\n/), bad = [], long = [], dense = [], { side } = layout();
+    const writing = document.activeElement === list ? list.value.slice(0, list.selectionStart).split("\n").length : 0;
     cards = [];
     lines.forEach((line, i) => {
-      const words = line.trim().split(/\s+/);
-      if (!words[0]) return;
-      const address = Address.read(words.pop()), qr = address?.isUrl ? QrPanel.encode(address.value) : null;
-      if (qr) cards.push({ qr, name: words.join(" "), address: address.shown.replace(/^https?:\/\//i, "").replace(/\/$/, "") });
-      else bad.push(i + 1);
+      if (!line.trim()) return;
+      const found = split(line.trim()), qr = found && QrPanel.encode(found.address.value);
+      if (!found) { bad.push(i + 1); return; }
+      if (!qr) { long.push(i + 1); return; }
+      if (QrPanel.cell(qr, side) < CLEAR) dense.push(i + 1);
+      cards.push({ qr, name: found.name, address: found.address.shown.replace(/^https?:\/\//i, "").replace(/\/$/, "") });
     });
-    const many = cards.length > MOST;
-    listNote.textContent = bad.length ? `${bad.slice(0, 5).join(", ")}${bad.length > 5 ? " …" : ""}번째 줄에서 주소를 찾지 못했어요. 주소를 줄 끝에 써 주세요.` : many ? `한 번에 ${MOST}개까지 만들 수 있어요.` : "";
-    listNote.classList.toggle("is-error", Boolean(bad.length || many));
-    list.setAttribute("aria-invalid", String(Boolean(bad.length || many)));
-    return !bad.length && !many && cards.length > 0;
+    const where = (rows) => `${rows.slice(0, 5).join(", ")}${rows.length > 5 ? " …" : ""}번째 줄`, told = bad.filter((n) => n !== writing);
+    const error = told.length ? `${where(told)}을 확인해 주세요. 한 줄에 이름과 주소를 하나씩, 주소는 끝에 써 주세요.`
+      : long.length ? `${where(long)}의 주소가 너무 길어요. 주소 단축으로 줄여 주세요.`
+        : cards.length > MOST ? `한 번에 ${MOST}개까지 만들 수 있어요.` : "";
+    listNote.textContent = error || (dense.length
+      ? `${where(dense)}의 주소가 길어서 휴대폰으로 잘 안 찍힐 수 있어요. 주소 단축으로 줄이${per.value === "4" ? "" : "거나 한 장에 담는 수를 줄이"}면 좋아요.` : "");
+    listNote.classList.toggle("is-error", Boolean(error));
+    list.setAttribute("aria-invalid", String(Boolean(error)));
+    ready = cards.length > 0 && cards.length <= MOST && !bad.length && !long.length;
+    save.disabled = saving || !ready;
+  }
+
+  // 종이 한 장의 칸 크기와 QR코드 크기
+  function layout() {
+    const [across, down] = GRID[per.value], cw = (W - EDGE * 2) / across, ch = (H - EDGE * 2) / down, big = cw * 0.1, small = cw * 0.045;
+    return { across, cw, ch, big, small, side: Math.min(cw * 0.82, ch - big * 1.5 - small * 2.6) };
   }
 
   // 칸에 맞게 글자를 줄이고, 그래도 넘치면 뒤를 자른다.
@@ -58,15 +86,13 @@ App.register("qr", () => {
   }
 
   function drawPage(some) {
-    const canvas = Files.newCanvas(W, H, true), ctx = canvas.getContext("2d"), [across, down] = GRID[per.value];
-    const cw = (W - EDGE * 2) / across, ch = (H - EDGE * 2) / down;
+    const canvas = Files.newCanvas(W, H, true), ctx = canvas.getContext("2d"), { across, cw, ch, big, small, side } = layout();
     ctx.textAlign = "center";
     ctx.strokeStyle = "#b8c2c9";
     ctx.lineWidth = 2;
     ctx.setLineDash([12, 12]);
     some.forEach((card, i) => {
-      const x = EDGE + (i % across) * cw, y = EDGE + Math.floor(i / across) * ch, big = cw * 0.1, small = cw * 0.045;
-      const side = Math.min(cw * 0.82, ch - big * 1.5 - small * 2.6);
+      const x = EDGE + (i % across) * cw, y = EDGE + Math.floor(i / across) * ch;
       ctx.strokeRect(x, y, cw, ch);   // 자르는 선
       ctx.fillStyle = "#162838";
       const top = y + (ch - side - (card.name ? big * 1.3 : 0) - small * 1.6) / 2;
@@ -79,34 +105,36 @@ App.register("qr", () => {
     return canvas;
   }
 
-  const split = () => { const n = Number(per.value); return Array.from({ length: Math.ceil(cards.length / n) }, (_, i) => cards.slice(i * n, i * n + n)); };
+  const sheets = () => { const n = Number(per.value); return Array.from({ length: Math.ceil(cards.length / n) }, (_, i) => cards.slice(i * n, i * n + n)); };
 
   async function renderMany() {
-    const good = read(), sheets = good ? split() : [];
+    read();
+    const papers = sheets(), any = cards.length > 0;
     saved.textContent = "";
-    $("many-empty").hidden = good;
-    pages.hidden = $("many-do").hidden = !good;
-    if (!good) { pages.replaceChildren(); return; }
+    $("many-empty").hidden = any;
+    pages.hidden = $("many-do").hidden = !any;
+    if (!any) { pages.replaceChildren(); return; }
     await document.fonts.load(`750 40px ${FONT}`, "가").catch(() => {});
-    const canvas = drawPage(sheets[0]);
+    const canvas = drawPage(papers[0]);
     canvas.className = "paper-page";
     canvas.setAttribute("role", "img");
     canvas.setAttribute("aria-label", "인쇄할 첫 번째 종이");
     pages.replaceChildren(canvas);
-    $("amount").textContent = `QR코드 ${cards.length}개, A4 ${sheets.length}장`;
+    $("amount").textContent = `QR코드 ${cards.length}개, A4 ${papers.length}장`;
   }
   list.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(renderMany, 250); });
+  list.addEventListener("blur", () => { clearTimeout(timer); renderMany(); });
   document.getElementById("qr-per").addEventListener("change", renderMany);
 
   save.addEventListener("click", async () => {
     clearTimeout(timer);
     await renderMany();
-    if (pages.hidden) return;
-    save.disabled = true;
+    if (!ready || saving) return;
+    saving = save.disabled = true;
     saved.classList.remove("is-error");
     try {
       const sources = [];
-      for (const some of split()) {
+      for (const some of sheets()) {
         const canvas = drawPage(some);
         sources.push({ blob: await Files.encode(canvas, "png"), kind: "png" });
         canvas.width = canvas.height = 0;
@@ -118,7 +146,8 @@ App.register("qr", () => {
       saved.textContent = "PDF를 만들지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.";
       saved.classList.add("is-error");
     }
-    save.disabled = false;
+    saving = false;
+    save.disabled = !ready;
   });
 
   document.getElementById("qr-how").addEventListener("change", () => {

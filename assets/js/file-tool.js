@@ -8,6 +8,7 @@
 //   update({ items, working })  고르는 칸 갱신       added(items)   파일이 들어온 뒤       summary(items, merged)  끝난 뒤 글
 window.FileTool = (() => {
   const ICON = { up: "M6 15l6-6 6 6", down: "M6 9l6 6 6-6", remove: "M6 6l12 12M18 6L6 18" };
+  const LATE = "작업 중에 넣은 파일은 빠졌어요. 다시 넣어 주세요.";
   class Stopped extends Error {}
 
   function iconButton(kind, label, disabled, onClick) {
@@ -51,6 +52,7 @@ window.FileTool = (() => {
 
     let items = [], merged = null, state = "ready";   // ready | working | done
     let captured = 0;                 // 붙여넣은 캡처의 수
+    let adding = 0, missed = false;   // 지금 들여오는 중인 묶음의 수, 작업 중에 파일을 넣었는지
     let stop = false, hint = false;   // hint: 지금 보이는 글이 problem() 의 글인지
     const value = (v) => (typeof v === "function" ? v() : v);
 
@@ -119,7 +121,7 @@ window.FileTool = (() => {
       go.textContent = working ? "멈추기" : value(options.action);
       go.classList.toggle("btn--make", !working);
       const problem = state === "ready" ? options.problem?.() || "" : "";
-      go.disabled = !any || done || Boolean(problem);
+      go.disabled = !any || done || Boolean(problem) || adding > 0;
       if (problem && (hint || !status.textContent)) { say(problem); hint = true; } else if (!problem && hint) say("");
       $("take-box").hidden = !done;
       take.textContent = count > 1 ? `모두 받기 (ZIP, ${count}개)` : "받기";
@@ -136,14 +138,17 @@ window.FileTool = (() => {
     }
 
     async function add(fileList) {
-      if (state === "working") return;
+      if (state === "working") { missed = true; say("지금은 넣을 수 없어요. 작업이 끝난 뒤에 다시 넣어 주세요."); return; }
       const files = [...fileList].sort((a, b) => a.name.localeCompare(b.name, "ko", { numeric: true }));
       const refused = [];
+      adding++;
+      go.disabled = true;   // 다 들어오기 전에 시작하면 늦게 들어온 파일이 빠진다
       for (const file of files) {
         const kind = await Files.sniff(file).catch(() => null);
         if (kind && options.accepts(kind)) items.push({ file, kind, outputs: [] });
         else refused.push(file.name);
       }
+      adding--;
       if (items.length) options.added?.(items);
       reset();
       if (refused.length) say(`지원하지 않는 파일이라 뺐어요: ${refused.join(", ")}`, true);
@@ -154,7 +159,7 @@ window.FileTool = (() => {
     async function work() {
       reset();
       state = "working";
-      stop = false;
+      stop = missed = false;
       render();
       const used = new Set(), stopped = () => { if (stop) throw new Stopped(); };
       let queue = [...items], mergeFailed = false;
@@ -179,7 +184,7 @@ window.FileTool = (() => {
       } catch (e) {
         if (!(e instanceof Stopped)) throw e;
         reset();
-        say("멈췄어요.");
+        say(`멈췄어요.${missed ? ` ${LATE}` : ""}`);
         return;
       }
       state = "done";
@@ -188,6 +193,7 @@ window.FileTool = (() => {
       if (mergeFailed) say("합치지 못했어요. 문제가 있는 파일을 빼고 다시 해 주세요.", true);
       else if (failed) say(`${failed}개는 처리하지 못했어요.`, true);
       else say(options.summary(items, merged));
+      if (missed) say(`${status.textContent} ${LATE}`, true);
     }
 
     async function download(outputs, zipName) {
@@ -219,8 +225,8 @@ window.FileTool = (() => {
 
     // 캡처한 사진이나 복사한 파일을 Ctrl+V 로 넣는다. 캡처는 이름이 모두 image.png 라 알아볼 이름을 붙인다.
     addEventListener("paste", (e) => {
-      const files = [...(e.clipboardData?.files || [])];
-      if (view.hidden || !files.length || state === "working") return;
+      const files = view.hidden ? [] : Files.pasted(e);
+      if (!files.length) return;
       e.preventDefault();
       add(files.map((f) => (f.name === "image.png" ? new File([f], `캡처 ${++captured}.png`, { type: f.type }) : f)));
     });

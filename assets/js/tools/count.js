@@ -22,6 +22,7 @@ App.register("count", () => {
     $("left").classList.toggle("is-error", over);
   }
 
+  App.askBeforeLeaving(text);
   text.addEventListener("input", render);
   limit.addEventListener("change", render);
   render();

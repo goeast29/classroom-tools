@@ -125,6 +125,16 @@ window.Files = (() => {
     return null;
   }
 
+  // JPG 에서 촬영 정보만 뗀 것. 사진이 돌아가 보이지 않게 회전 정보는 남긴다. 뗄 것이 없으면 null
+  async function cleanJpeg(blob) {
+    const bytes = new Uint8Array(await blob.arrayBuffer()), turn = jpegOrientation(bytes), bare = bareJpeg(bytes);
+    if (!bare) return imageTo(blob, "jpg", "jpg");   // 짜임새를 알 수 없으면 새로 만든다
+    if (bare.size === bytes.length) return null;
+    if (turn < 2 || turn > 8) return bare;
+    const exif = new Uint8Array([0xff, 0xe1, 0, 34, 0x45, 0x78, 0x69, 0x66, 0, 0, 0x4d, 0x4d, 0, 42, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, turn, 0, 0, 0, 0, 0, 0]);
+    return bare.size + exif.length === bytes.length ? null : new Blob([bare.slice(0, 2), exif, bare.slice(2)], { type: MIME.jpg });
+  }
+
   // 사진 여러 장을 A4 한 장에 하나씩 담은 PDF 로 만든다.
   async function imagesToPdf(sources, onStep) {
     const { PDFDocument } = await loadPdfLib();
@@ -191,8 +201,14 @@ window.Files = (() => {
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   }
 
+  // 붙여넣은 파일. 엑셀 칸처럼 글자와 그림이 함께 복사된 것을 글 쓰는 칸에 붙이면 글자로 들어가게 빈 목록을 준다.
+  function pasted(e) {
+    const writing = e.target.matches?.("textarea, input[type=text]") && e.clipboardData?.types.includes("text/plain");
+    return writing ? [] : [...(e.clipboardData?.files || [])];
+  }
+
   return {
-    FileError, loadScript, loadPdfLib, loadZip, sniff, decode, newCanvas, encode, imageTo, imagesToPdf, eachPdfPage, zip, save,
+    pasted, FileError, loadScript, loadPdfLib, loadZip, sniff, decode, newCanvas, encode, imageTo, cleanJpeg, imagesToPdf, eachPdfPage, zip, save,
     baseName: (name) => name.normalize("NFC").replace(/\.[^.]*$/, "") || "파일",
     size: (n) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))}KB` : `${(n / 1024 / 1024).toFixed(1)}MB`),
     // 같은 이름이 있으면 (2), (3)을 붙인다.

@@ -9,6 +9,8 @@ App.register("spell", () => {
   let fixes = [];       // Proofread.compare 의 고칠 곳에 applied(바꿨는지), picked(골랐는지)를 더한 것
   let job = null;       // 지금 하는 검사의 AbortController
   let shown = false;    // 결과를 보여주는 중인지
+  let taken = "";       // 마지막으로 복사해 간 글
+  const leaving = App.askBeforeLeaving(text, () => Boolean(job) || (shown && taken !== result()));
 
   const el = (tag, className, ...inside) => { const n = document.createElement(tag); n.className = className; n.append(...inside); return n; };
   const result = () => { let out = "", at = 0; for (const f of fixes) { out += source.slice(at, f.start) + (f.applied ? f.after : f.before); at = f.end; } return out + source.slice(at); };
@@ -242,7 +244,7 @@ App.register("spell", () => {
     });
   }
   $("copy").addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(result()); $("copied").textContent = "복사했어요."; } catch {
+    try { await navigator.clipboard.writeText(result()); taken = result(); leaving.saved(); $("copied").textContent = "복사했어요."; } catch {
       getSelection().selectAllChildren($("now"));
       $("copied").textContent = "Ctrl+C를 눌러 주세요.";
     }

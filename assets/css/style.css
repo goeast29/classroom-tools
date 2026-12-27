@@ -386,7 +386,7 @@ textarea[aria-invalid="true"] { border-color: var(--error); }
 .result__from { overflow: hidden; color: var(--ink-2); font-size: var(--small); text-overflow: ellipsis; white-space: nowrap; }
 .result p:empty { display: none; }
 .result .btn { margin-top: var(--s2); }
-.panel .qr { max-width: 220px; }
+[data-short-panel] .qr { max-width: 220px; }
 .shot { display: block; align-self: center; max-width: 100%; max-height: 300px; border-radius: var(--round-m); box-shadow: 0 0 0 1px var(--line); }
 textarea { flex: 1; width: 100%; min-height: 320px; padding: var(--s4) 20px; border: 1px solid var(--edge); border-radius: var(--round-m); background: var(--paper); line-height: 1.75; tab-size: 6; resize: vertical; }
 textarea:focus-visible { border-color: var(--ink); outline-offset: -2px; }

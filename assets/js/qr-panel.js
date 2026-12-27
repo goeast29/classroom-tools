@@ -1,6 +1,14 @@
 // 여러 도구가 함께 쓰는 부품: 주소 읽기(Address)와 QR코드 상자(QrPanel)
 
 window.Address = {
+  // https:// 없이 쓴 말이 주소처럼 생겼어도 이름이 섞였거나(1모둠,a.com) 파일 이름이면(계획서.hwp) 주소로 보지 않는다.
+  notSite(text) {
+    const host = text.split(/[/?#:]/)[0], last = host.split(".").pop().normalize("NFC");
+    return /[^\p{L}\p{M}\p{N}._-]/u.test(host)
+      || (/[가-힣]/.test(last) && !["한국", "닷컴", "닷넷", "삼성"].includes(last))
+      || (host === text && /^(hwpx?|hwtx?|docx?|xlsx?|pptx?|pdf|txt|csv|zip|jpe?g|png|gif|bmp|webp|heic|mp[34]|wav|m4a|avi)$/i.test(last));
+  },
+
   // 입력값을 읽는다. 결과: null(빈칸) | { error } | { isUrl, value(담을 값), shown(보여줄 값), host, addedHttps }
   read(raw) {
     const text = raw.trim();
@@ -8,7 +16,7 @@ window.Address = {
     const hasHttp = /^https?:/i.test(text);
     const looksLikeSite = !/[\s@]/.test(text.split(/[/?#]/)[0])
       && !/^[a-z][a-z0-9+.-]*:(?!\d)/i.test(text)
-      && /^[^/?#:]+\.[^/?#:.\d][^/?#:.]+(:\d+)?([/?#].*)?$/.test(text);
+      && /^[^/?#:]+\.[^/?#:.\d][^/?#:.]+(:\d+)?([/?#].*)?$/.test(text) && !this.notSite(text);
     // 브라우저는 주소 속 줄바꿈을 지워 두 주소를 하나로 붙여 버린다. 엉뚱한 주소가 되기 전에 막는다.
     if (hasHttp && /[\r\n]|[\p{L}\p{N}_-]https?:\/\//iu.test(text))
       return { error: "주소는 한 번에 하나만, 줄을 바꾸지 말고 넣어 주세요." };
@@ -53,9 +61,12 @@ window.QrPanel = (() => {
     paint(target.getContext("2d"), qr, 0, 0, target.width);
   }
 
+  // 한 변이 side 인 자리에 그릴 때 작은 네모 한 칸의 크기
+  const cellOf = (qr, side) => Math.floor(side / (qr.getModuleCount() + QUIET * 2));
+
   // 네모난 자리에 QR코드를 그린다. 칸이 흐려지지 않게 화소에 딱 맞춘다.
   function paint(ctx, qr, x, y, side) {
-    const count = qr.getModuleCount(), cell = Math.floor(side / (count + QUIET * 2)), gap = (side - cell * count) / 2;
+    const count = qr.getModuleCount(), cell = cellOf(qr, side), gap = (side - cell * count) / 2;
     const left = Math.round(x + gap), top = Math.round(y + gap);
     ctx.fillStyle = "#fff";
     ctx.fillRect(x, y, side, side);
@@ -149,5 +160,5 @@ window.QrPanel = (() => {
     };
   }
 
-  return { create, encode, paint };
+  return { create, encode, paint, cell: cellOf };
 })();
