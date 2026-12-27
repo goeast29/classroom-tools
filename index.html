@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="assets/css/style.css">
   <script src="assets/vendor/qrcode-generator-2.0.4.js" defer></script>
   <script src="assets/js/scenes.js" defer></script>
+  <script src="assets/js/motion.js" defer></script>
   <script src="assets/js/app.js" defer></script>
   <script src="assets/js/qr-panel.js" defer></script>
   <script src="assets/js/key-vault.js" defer></script>
@@ -47,7 +48,7 @@
   <script src="assets/js/start.js" defer></script>
 </head>
 <body>
-  <svg hidden><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5S9.4 5.9 12 3.5z"/></symbol><symbol id="i-add" viewBox="0 0 24 24"><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19h14"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M9 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19h11a1.5 1.5 0 0 0 1.5-1.5V15M13 5h6v6M19 5l-8 8"/></symbol></svg>
+  <svg hidden><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5S9.4 5.9 12 3.5z"/></symbol><symbol id="i-add" viewBox="0 0 24 24"><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19h14"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M9 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19h11a1.5 1.5 0 0 0 1.5-1.5V15M13 5h6v6M19 5l-8 8"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V7A2.5 2.5 0 0 0 13 4.5H7A2.5 2.5 0 0 0 4.5 7v6A2.5 2.5 0 0 0 7 15.5h1.5"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11.2v5M12 7.8v.1"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.2l8.6 15H3.4zM12 10v4M12 16.6v.1"/></symbol><symbol id="i-screen" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="11.5" rx="2"/><path d="M9 20h6M12 16.5V20"/></symbol><symbol id="i-get" viewBox="0 0 24 24"><path d="M12 4.5v10M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></symbol><symbol id="i-plug" viewBox="0 0 24 24"><path d="M4 9.5a12 12 0 0 1 16 0M7 13a7.5 7.5 0 0 1 10 0M10 16.4a3 3 0 0 1 4 0M12 19.4v.1"/></symbol></svg>
   <a class="skip" href="#main">본문으로 바로 가기</a>
   <header class="bar"><div class="wrap">
     <a class="bar__name" href="#/"><img src="assets/icon.svg" alt="" width="28" height="28">교실 도구</a>
@@ -88,7 +89,7 @@
         <div class="pane pane--out">
           <div class="panel" data-qr-panel></div>
           <div class="panel" data-qr-many hidden>
-            <p class="empty" data-qr-many-empty>인쇄할 종이가 여기에 나타나요</p>
+            <p class="empty" data-qr-many-empty data-ghost="paper">인쇄할 종이가 여기에 나타나요</p>
             <div class="paper-pages" data-qr-pages hidden></div>
             <div class="do" data-qr-many-do hidden>
               <p class="note" data-qr-amount role="status"></p>
@@ -111,7 +112,7 @@
       <div class="work">
         <form class="pane" data-short-form novalidate>
           <p class="note" data-short-loaded role="status"></p>
-          <p class="notice" data-short-no-key hidden>API 키가 없어서 임시 주소로 만들어요. 24시간에 3개까지 만들 수 있어요. <a href="#/settings">설정에서 API 키 넣기</a></p>
+          <p class="tell is-info" data-short-no-key hidden><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg><span><strong>임시 주소로 만들어요</strong> <span>API 키가 없으면 24시간에 3개까지 만들 수 있어요.</span></span><a class="btn btn--small" href="#/settings">API 키 넣기</a></p>
           <div class="field">
             <label for="short-url">줄일 주소</label>
             <input id="short-url" data-autofocus type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: docs.google.com/forms/…" aria-describedby="short-url-note">
@@ -137,7 +138,7 @@
           </div>
           <div class="do">
             <button type="submit" class="btn btn--make">짧은 주소 만들기</button>
-            <p class="note is-error" data-short-problem role="alert"></p>
+            <p class="note" data-short-problem role="alert"></p>
           </div>
         </form>
         <div class="pane pane--out">
@@ -145,7 +146,7 @@
             <a class="result__link" data-short-link target="_blank" rel="noopener"></a>
             <p class="result__from" data-short-from></p>
             <p data-short-until></p>
-            <button type="button" class="btn btn--take" data-short-copy>주소 복사</button>
+            <button type="button" class="btn btn--take" data-short-copy><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>주소 복사</button>
             <p class="note" data-short-copy-status role="status"></p>
           </div>
           <div class="panel" data-short-panel></div>
@@ -205,10 +206,10 @@
           </div>
         </div>
         <div class="pane pane--out">
-          <p class="empty" data-ocr-empty>읽은 글자가 여기에 나타나요</p>
+          <p class="empty" data-ocr-empty data-ghost="text">읽은 글자가 여기에 나타나요</p>
           <textarea id="ocr-text" aria-label="읽은 글자" spellcheck="false" hidden></textarea>
           <div class="do" data-ocr-take hidden>
-            <button type="button" class="btn btn--take" data-ocr-copy disabled>모두 복사</button>
+            <button type="button" class="btn btn--take" data-ocr-copy disabled><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>모두 복사</button>
             <p class="note" data-ocr-copied role="status"></p>
           </div>
         </div>
@@ -246,12 +247,12 @@
           <p class="note" data-face-status role="status"></p>
         </div>
         <div class="pane pane--out">
-          <p class="empty" data-face-empty>얼굴을 가린 사진이 여기에 나타나요</p>
+          <p class="empty" data-face-empty data-ghost="photo">얼굴을 가린 사진이 여기에 나타나요</p>
           <div class="out__top" data-face-top hidden><p data-face-count></p><div><button type="button" class="btn btn--quiet" data-face-drop-one hidden>이 사진 빼기</button><button type="button" class="btn btn--quiet" data-face-clear>모두 빼기</button></div></div>
           <ul class="strip" data-face-strip aria-label="고른 사진" hidden></ul>
           <div class="photo" data-face-stage hidden><canvas data-face-canvas role="img" aria-label="얼굴을 가린 사진"></canvas></div>
           <p class="note" data-face-help hidden>가린 곳을 누르면 풀리고, 다른 곳을 누르거나 끌면 가려져요.</p>
-          <div class="do" data-face-take-box hidden><p class="note is-error" data-face-ask role="status"></p><button type="button" class="btn btn--take" data-face-take></button></div>
+          <div class="do" data-face-take-box hidden><p class="note" data-face-ask role="status"></p><button type="button" class="btn btn--take" data-face-take></button></div>
         </div>
       </div>
     </section>
@@ -267,7 +268,7 @@
       <div class="work" data-spell-work>
         <div class="pane">
           <p class="note" data-spell-loaded role="status"></p>
-          <p class="notice" data-spell-no-key hidden>구글 AI API 키가 있어야 검사할 수 있어요. <a href="#/settings">설정에서 API 키 넣기</a></p>
+          <p class="tell is-info" data-spell-no-key hidden><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg><span><strong>API 키가 있어야 검사할 수 있어요</strong> <span>구글 AI API 키를 설정에 넣어 주세요.</span></span><a class="btn btn--small" href="#/settings">API 키 넣기</a></p>
           <div class="field field--fill" data-spell-write>
             <label for="spell-text">검사할 글</label>
             <textarea id="spell-text" data-autofocus spellcheck="false" placeholder="글을 쓰거나 붙여넣으세요"></textarea>
@@ -281,8 +282,8 @@
           </div>
         </div>
         <div class="pane pane--out">
-          <p class="empty" data-spell-empty>고친 글이 여기에 나타나요</p>
-          <div class="out__top" data-spell-now-top hidden><h2>고친 글</h2><p class="note" data-spell-copied role="status"></p><button type="button" class="btn btn--take btn--small" data-spell-copy>복사</button></div>
+          <p class="empty" data-spell-empty data-ghost="text">고친 글이 여기에 나타나요</p>
+          <div class="out__top" data-spell-now-top hidden><h2>고친 글</h2><p class="note" data-spell-copied role="status"></p><button type="button" class="btn btn--take btn--small" data-spell-copy><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>복사</button></div>
           <div class="sheet" data-spell-now tabindex="0" role="region" aria-label="고친 글" hidden></div>
         </div>
       </div>
@@ -339,31 +340,21 @@
       </div>
       <div class="groups">
         <p class="note groups__note" data-chrome-note role="status"></p>
-        <section class="group">
-          <div class="group__text"><h2>숏.한국 API 키</h2><p>내 이름이 들어간 짧은 주소를 만들어요.</p></div>
-          <div class="group__body" data-key-short></div>
+        <section class="keyrow" data-key-short></section>
+        <section class="keyrow" data-key-gemini></section>
+        <section class="keyrow">
+          <span class="keyrow__on is-off"><svg class="ico" aria-hidden="true"><use href="#i-screen"/></svg></span>
+          <div class="keyrow__text"><h2>다른 컴퓨터에서 쓰기</h2><p data-chrome-help>위에서 Chrome에 저장하면, 같은 구글 계정을 쓰는 컴퓨터에서 불러올 수 있어요. 여럿이 쓰는 컴퓨터에서는 저장하지 마세요.</p></div>
         </section>
-        <section class="group">
-          <div class="group__text"><h2>구글 AI API 키</h2><p>글자 추출과 맞춤법 검사에 써요. 만 18세 이상만 쓸 수 있어요.</p></div>
-          <div class="group__body" data-key-gemini></div>
+        <section class="keyrow">
+          <span class="keyrow__on is-off" data-install-on><svg class="ico" aria-hidden="true"><use href="#i-get"/></svg></span>
+          <div class="keyrow__text"><h2>앱으로 설치</h2><p data-install-note></p></div>
+          <button type="button" class="btn" data-install hidden>앱으로 설치</button>
         </section>
-        <section class="group">
-          <div class="group__text"><h2>다른 컴퓨터에서 쓰기</h2></div>
-          <div class="group__body"><p data-chrome-help>위에서 Chrome에 저장하면, 같은 구글 계정을 쓰는 컴퓨터에서 불러올 수 있어요. 여럿이 쓰는 컴퓨터에서는 저장하지 마세요.</p></div>
-        </section>
-        <section class="group">
-          <div class="group__text"><h2>앱으로 설치</h2></div>
-          <div class="group__body">
-            <button type="button" class="btn" data-install hidden>앱으로 설치</button>
-            <p data-install-note></p>
-          </div>
-        </section>
-        <section class="group">
-          <div class="group__text"><h2>인터넷 없이 쓰기</h2><p>주소 단축과 구글 AI는 인터넷이 필요해요.</p></div>
-          <div class="group__body">
-            <button type="button" class="btn" data-offline hidden>모두 내려받기 (약 40MB)</button>
-            <p class="note" data-offline-note role="status"></p>
-          </div>
+        <section class="keyrow">
+          <span class="keyrow__on is-off" data-offline-on><svg class="ico" aria-hidden="true"><use href="#i-plug"/></svg></span>
+          <div class="keyrow__text"><h2>인터넷 없이 쓰기</h2><p>주소 단축과 구글 AI는 인터넷이 필요해요.</p><p class="note" data-offline-note role="status"></p></div>
+          <button type="button" class="btn" data-offline hidden>모두 내려받기 (약 40MB)</button>
         </section>
       </div>
     </section>

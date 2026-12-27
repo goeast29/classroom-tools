@@ -18,24 +18,27 @@ window.App = (() => {
 
   const starters = {};
   const onShow = {};
-  let current = "home", target = "home";   // 지금 보이는 화면, 마지막으로 열기로 한 화면
+  let current = "home";                    // 지금 보이는 화면
   let homeTop = 0;                         // 첫 화면에서 보던 자리
   let pressed = null;                      // 방금 누른 썸네일
+  let turn = 0, named = [];                // 화면 전환의 차례, 전환하려고 이름을 붙여 둔 요소
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
   function drawMenus() {
     document.querySelector("[data-nav]").innerHTML = TOOLS.map((t) => `<a href="#/${t.id}">${t.name}</a>`).join("");
     document.querySelector("[data-tools]").innerHTML = TOOLS.map((t) => `
-      <li><a class="thumb scene scene--${t.id}" href="#/${t.id}"><span class="thumb__name">${t.name}</span>${Scenes.html(t.id)}</a></li>`).join("");
+      <li><a class="thumb scene scene--${t.id}" href="#/${t.id}"><span class="thumb__name">${t.name}</span><span class="thumb__art">${Scenes.html(t.id)}</span></a></li>`).join("");
     document.querySelectorAll(".thumb").forEach((thumb) => {
       thumb.addEventListener("pointerenter", (e) => { if (e.pointerType !== "touch") play(thumb); });
+      thumb.addEventListener("pointerdown", () => hurry(thumb));
       thumb.addEventListener("click", (e) => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) pressed = thumb; });
       thumb.addEventListener("focus", () => { if (thumb.matches(":focus-visible")) play(thumb); });
     });
     document.querySelectorAll("[data-scene]").forEach((box) => {
       box.classList.add("scene", `scene--${box.dataset.scene}`);
-      box.innerHTML = Scenes.html(box.dataset.scene);
+      box.innerHTML = Scenes.small(box.dataset.scene);
     });
+    document.querySelectorAll("[data-ghost]").forEach((p) => { p.innerHTML = `${Scenes.ghost(p.dataset.ghost)}<span>${p.textContent}</span>`; });
     document.querySelectorAll(".head").forEach((head) => {
       head.insertAdjacentHTML("beforebegin", `<a class="btn btn--quiet back" href="#/"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg>뒤로</a>`);
     });
@@ -48,6 +51,10 @@ window.App = (() => {
     await Promise.allSettled(thumb.querySelector("svg").getAnimations({ subtree: true }).map((a) => a.finished));
     thumb.classList.remove("is-playing");
   }
+
+  // 누르면 움직이던 그림을 얼른 마저 끝내, 다 그려진 그림이 제목 옆으로 가게 한다.
+  const moving = (thumb) => thumb.querySelector("svg").getAnimations({ subtree: true });
+  const hurry = (thumb) => moving(thumb).forEach((a) => a.updatePlaybackRate(8));
 
   function show(id, moveFocus) {
     const page = PAGES.find((p) => p.id === id);
@@ -71,23 +78,44 @@ window.App = (() => {
     }
   }
 
+  function clearNames() { named.forEach((el) => { el.style.viewTransitionName = ""; }); named = []; }
+  function name(parts) { clearNames(); for (const [key, el] of Object.entries(parts)) { el.style.viewTransitionName = key; named.push(el); } }
+
   function go() {
     const wanted = location.hash.replace(/^#\/?/, "");
-    const id = PAGES.some((p) => p.id === wanted) ? wanted : "home", from = pressed;
-    target = id;
+    const id = PAGES.some((p) => p.id === wanted) ? wanted : "home", from = pressed, mine = ++turn;
     pressed = null;
-    // 썸네일을 눌러 들어갈 때만 그림이 제목 옆으로 이어진다. 메뉴와 뒤로는 바로 바뀐다.
-    if (from?.hash !== `#/${id}` || current !== "home" || !document.startViewTransition || calm.matches) { show(id, true); return; }
-    from.style.viewTransitionName = "scene";
-    const to = document.querySelector(`[data-scene="${id}"]`);
+    clearNames();
+    // 썸네일을 눌러 들어가면 그림이 제목 옆으로, 첫 화면으로 돌아오면 그림이 썸네일로 이어진다. 나머지는 바로 바뀐다.
+    const into = current === "home" && from?.hash === `#/${id}`, back = id === "home" && TOOLS.some((t) => t.id === current);
+    if ((!into && !back) || !document.startViewTransition || calm.matches) { show(id, true); return; }
+    // 색 바탕과 그림이 따로 움직여 제자리를 찾아간다. 한 장으로 줄이면 그림과 글자가 찌그러진다.
+    const tool = into ? id : current, thumb = document.querySelector(`.thumb[href="#/${tool}"]`);
+    const view = document.querySelector(`[data-view="${tool}"]`), pic = view.querySelector(".head__pic"), root = document.documentElement;
+    const small = { panel: pic, art: pic.querySelector("svg"), words: pic.nextElementSibling, sheet: view.querySelector(".work") };
+    const large = { panel: thumb, art: thumb.querySelector("svg"), label: thumb.querySelector(".thumb__name") };
+    const round = (el) => getComputedStyle(el).borderRadius;
+    let before = "", after = "";
+    moving(thumb).forEach((a) => a.finish());
+    root.classList.toggle("is-back", back);
+    root.style.setProperty("--moving", getComputedStyle(pic).backgroundColor);
+    before = round(into ? thumb : pic);
+    name(into ? large : small);
     const change = document.startViewTransition(() => {
-      from.style.viewTransitionName = "";
-      if (target !== id) return;   // 그사이 다른 화면을 열었으면 그 화면을 덮지 않는다
+      if (mine !== turn) return;   // 그사이 다른 화면을 열었으면 그 화면을 덮지 않는다
+      clearNames();
       show(id, true);
-      to.style.viewTransitionName = "scene";
+      if (back) thumb.scrollIntoView({ block: "nearest" });   // 메뉴로 들어갔던 도구는 썸네일이 화면 밖에 있을 수 있다
+      after = round(into ? pic : thumb);
+      name(into ? small : large);
     });
-    change.finished.catch(() => {}).finally(() => { to.style.viewTransitionName = ""; });
-    change.ready.catch(() => {});   // 전환 도중 다른 화면을 열면 건너뛴다
+    change.finished.catch(() => {}).finally(() => { if (mine === turn) clearNames(); });
+    change.ready.then(() => {
+      // 모서리도 함께 바뀐다. 시간은 style.css 의 --go 와 같다.
+      const set = getComputedStyle(root);
+      root.animate({ borderRadius: [before, after] }, { duration: parseFloat(set.getPropertyValue("--go")), easing: set.getPropertyValue("--glide"),
+        fill: "both", pseudoElement: "::view-transition-group(panel)" });
+    }).catch(() => {});   // 전환 도중 다른 화면을 열면 건너뛴다
   }
 
   return {
@@ -115,12 +143,38 @@ window.App = (() => {
       return { saved() { typed = false; } };
     },
 
+    // 설정의 상태 그림: 켜져 있으면 주황 체크, 아니면 그 줄의 그림
+    lit(el, on, icon) {
+      el.classList.toggle("is-off", !on);
+      el.querySelector("use").setAttribute("href", on ? "#i-check" : `#${icon}`);
+    },
+
+    // 안내(info), 오류(bad), 완료(good)를 그림과 함께 보여준다. 첫 문장은 굵게, 나머지는 그 아래에. kind 가 없으면 작은 글로만.
+    // action: { text, href } 또는 { text, onClick }
+    tell(el, message, kind = "", action = null) {
+      el.classList.toggle("tell", Boolean(kind && message));
+      for (const k of ["info", "bad", "good"]) el.classList.toggle(`is-${k}`, Boolean(message) && k === kind);
+      if (!kind || !message) { el.textContent = message; return; }
+      const cut = message.search(/[.?!] /), words = document.createElement("span"), title = document.createElement("strong");
+      title.textContent = (cut < 0 ? message : message.slice(0, cut + 1)).replace(/\.$/, "");
+      words.append(title);
+      if (cut >= 0) { const more = document.createElement("span"); more.textContent = message.slice(cut + 2); words.append(" ", more); }
+      el.innerHTML = `<svg class="ico" aria-hidden="true"><use href="#i-${{ info: "info", bad: "alert", good: "check" }[kind]}"/></svg>`;
+      el.append(words);
+      if (!action) return;
+      const b = document.createElement(action.href ? "a" : "button");
+      b.className = "btn btn--small";
+      b.textContent = action.text;
+      if (action.href) b.href = action.href; else { b.type = "button"; b.addEventListener("click", action.onClick); }
+      el.append(b);
+    },
+
     // 여러 개 중 하나를 고르는 칸(.choice)을 select 처럼 다룬다.
     choice(id) {
       const box = document.getElementById(id);
       return {
         get value() { return box.querySelector(":checked").value; },
-        set value(v) { box.querySelector(`[value="${v}"]`).checked = true; },
+        set value(v) { box.querySelector(`[value="${v}"]`).checked = true; Motion.remember(box.querySelector(".choice__row")); },
         addEventListener: (...a) => box.addEventListener(...a),
       };
     },

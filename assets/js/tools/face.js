@@ -13,10 +13,7 @@ App.register("face", () => {
   let asked = false;   // 가리지 않은 사진이 있다고 알렸는지. 알린 뒤에 한 번 더 눌러야 받는다
   let worker = null, jobs = new Map(), sleep = 0, helped = true, warmed = false;
 
-  function say(message, isError = false) {
-    status.textContent = message;
-    status.classList.toggle("is-error", isError);
-  }
+  const say = (message, isError = false, kind = "") => App.tell(status, message, isError ? "bad" : kind);
 
   // ---- 가리기 ----
   function outline(ctx, c, s) {
@@ -24,14 +21,14 @@ App.register("face", () => {
     ctx.ellipse(c.x * s, c.y * s, c.w * s / 2, c.h * s / 2, 0, 0, Math.PI * 2);
   }
 
-  // source(원본 또는 축소본)를 바탕으로 ctx 에 덮는다. s: 원본 좌표에 곱할 배율
-  function cover(ctx, source, covers, s, shape) {
+  // source(원본 또는 축소본)를 바탕으로 ctx 에 덮는다. s: 원본 좌표에 곱할 배율. fine: 나타나는 동안에만 1보다 크게(칸이 그만큼 잘다)
+  function cover(ctx, source, covers, s, shape, fine = 1) {
     for (const c of covers) {
       if (!c.on) continue;
       ctx.save();
       if (shape === "mosaic") {
         // 얼굴 하나를 가로 4~5칸으로 크게 뭉갠다. 원래 화소가 남지 않아 되돌릴 수 없다.
-        const cell = Math.max(c.w, c.h) / 6, nx = Math.max(1, Math.round(c.w / cell)), ny = Math.max(1, Math.round(c.h / cell));
+        const cell = Math.max(c.w, c.h) / 6 / fine, nx = Math.max(1, Math.round(c.w / cell)), ny = Math.max(1, Math.round(c.h / cell));
         const left = (c.x - c.w / 2) * s, top = (c.y - c.h / 2) * s, w = c.w * s, h = c.h * s;
         const tiny = average(source, left, top, w, h, nx, ny);
         outline(ctx, c, s);
@@ -77,7 +74,35 @@ App.register("face", () => {
   // ---- 화면 ----
   const covered = (p) => p.covers.filter((c) => c.on).length;
 
+  // 사진을 처음 열 때: 테두리가 얼굴을 찾고, 모자이크 칸이 세 번에 걸쳐 커진다. 왼쪽 얼굴부터 차례로 하되 모두 2초 안에 끝낸다.
+  // 받는 사진은 finish() 가 따로 만들므로 움직이는 도중에 받아도 모두 가려져 있다.
+  let reveal = 0;
+  function paintSlowly() {
+    const photo = current, mine = ++reveal, covers = photo.covers.filter((c) => c.on), s = base.width / photo.width, ctx = canvas.getContext("2d");
+    if (Motion.calm || document.hidden || !covers.length) { paint(); return; }
+    const FIND = 260, STEP = 90, gap = Math.min(160, 1300 / covers.length), start = performance.now(), level = covers.map(() => 0);
+    ctx.drawImage(base, 0, 0);
+    covers.forEach((c, i) => {
+      const aim = document.createElement("i");
+      aim.className = "photo__aim";
+      Object.assign(aim.style, { left: `${(c.x - c.w / 2) / photo.width * 100}%`, top: `${(c.y - c.h / 2) / photo.height * 100}%`, width: `${c.w / photo.width * 100}%`, height: `${c.h / photo.height * 100}%` });
+      stage.append(aim);
+      const a = Motion.move(aim, [{ opacity: 0, transform: "scale(1.4)" }, { opacity: 1, transform: "none", offset: 0.4 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], 700, { start: start + i * gap });
+      if (a) a.finished.catch(() => {}).finally(() => aim.remove()); else aim.remove();
+    });
+    const tick = (now) => {
+      if (mine !== reveal) return;
+      covers.forEach((c, i) => {
+        const want = Math.max(0, Math.min(3, 1 + Math.floor((now - start - i * gap - FIND) / STEP)));
+        if (want > level[i]) { level[i] = want; cover(ctx, base, [c], s, way.value, [2.6, 1.6, 1][want - 1]); }
+      });
+      if (level.every((l) => l === 3)) paint(); else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
   function paint() {
+    reveal++;
     if (!base) return;
     const ctx = canvas.getContext("2d");
     ctx.drawImage(base, 0, 0);
@@ -135,7 +160,7 @@ App.register("face", () => {
     }));
     $("take-box").hidden = !ready.length;
     take.disabled = waiting || saving;
-    $("ask").textContent = asked ? (photos.length > 1 ? `가리지 않은 사진이 ${uncovered().length}장 있어요. 그대로 받을까요?` : "가린 곳이 없어요. 그대로 받을까요?") : "";
+    App.tell($("ask"), asked ? (photos.length > 1 ? `가리지 않은 사진이 ${uncovered().length}장 있어요. 그대로 받을까요?` : "가린 곳이 없어요. 그대로 받을까요?") : "", "bad");
     if (!saving) take.textContent = asked ? "그대로 받기" : ready.length > 1 ? `모두 받기 (ZIP, ${ready.length}장)` : "사진 받기";
     picker.disabled = clear.disabled = $("drop-one").disabled = saving;
   }
@@ -156,7 +181,10 @@ App.register("face", () => {
     bitmap.close();
     canvas.width = base.width;
     canvas.height = base.height;
-    changed();
+    // 숨어 있던 칸을 먼저 보여준 뒤에 그린다.
+    marks();
+    render();
+    if (photo.state === "ready" && !photo.seen) { photo.seen = true; paintSlowly(); } else paint();
     tell();
   }
 
@@ -189,7 +217,7 @@ App.register("face", () => {
     const none = photos.filter((p) => p.state === "ready" && !covered(p)).length, bad = photos.filter((p) => p.state === "bad").length;
     if (bad) say(`${bad}장은 읽지 못해 빠져요.`, true);
     else if (none) say(photos.length > 1 ? `얼굴을 찾지 못한 사진이 ${none}장 있어요.` : "얼굴을 찾지 못했어요. 가릴 곳을 눌러 주세요.", true);
-    else say("빠진 얼굴이 없는지 꼭 확인해 주세요.");
+    else say("빠진 얼굴이 없는지 꼭 확인해 주세요.", false, "info");
   }
 
   let line = Promise.resolve(), number = 0;
@@ -249,7 +277,7 @@ App.register("face", () => {
         if (photo === current || (current?.state === "bad" && photo.state === "ready")) open(photo); else { render(); tell(); }
       });
     }
-    if (refused.length) { const text = `사진이 아니라서 뺐어요: ${refused.join(", ")}`; if (fresh.length) line = line.then(() => say(text, true)); else say(text, true); }
+    if (refused.length) { const text = `넣지 못한 파일이 있어요. ${refused.join(", ")} (사진만 넣을 수 있어요)`; if (fresh.length) line = line.then(() => say(text, true)); else say(text, true); }
   }
 
   // ---- 직접 가리기: 누르면 얼굴만 한 크기로, 마우스로 끌면 끈 만큼 ----

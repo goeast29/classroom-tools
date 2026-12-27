@@ -11,10 +11,7 @@ App.register("ocr", () => {
 
   const useGoogle = () => !ways.hidden && ways.querySelector(":checked").value === "google";
 
-  function say(message, isError = false) {
-    status.textContent = message;
-    status.classList.toggle("is-error", isError);
-  }
+  const say = (message, isError = false, action = null) => App.tell(status, message, isError ? "bad" : "", action);
 
   function render() {
     safe.textContent = useGoogle() ? SEND : SAFE;
@@ -94,11 +91,7 @@ App.register("ocr", () => {
       if (job !== mine) return;
       if (e.kind === "stopped") say("멈췄어요.");
       else if (e.kind === "key") {
-        say("구글 AI API 키가 맞지 않아요.", true);
-        const a = document.createElement("a");
-        a.href = "#/settings";
-        a.textContent = "설정 열기";
-        status.append(" ", a);
+        say("구글 AI API 키가 맞지 않아요.", true, { text: "설정 열기", href: "#/settings" });
       } else {
         console.error(e);
         say(PROBLEM[e.kind] || (google ? "구글 AI가 읽지 못했어요. 다시 해 주세요." : "글자를 읽지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요."), true);
@@ -146,9 +139,9 @@ App.register("ocr", () => {
   ways.addEventListener("change", () => { if (job) stop(); render(); });
   text.addEventListener("input", () => { copied.textContent = ""; render(); });
   copy.addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(text.value); copied.textContent = "복사했어요."; } catch {
+    try { await navigator.clipboard.writeText(text.value); Motion.copied(copy, copied, "복사했어요."); } catch {
       text.select();
-      copied.textContent = "Ctrl+C를 눌러 복사해 주세요.";
+      Motion.notCopied(copied, "Ctrl+C를 눌러 복사해 주세요.");
     }
   });
 

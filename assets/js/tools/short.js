@@ -16,15 +16,7 @@ App.register("short", () => {
     input.setAttribute("aria-invalid", String(Boolean(message)));
   }
 
-  function tell(message, linkToSettings = false) {
-    problem.textContent = message;
-    if (linkToSettings) {
-      const a = document.createElement("a");
-      a.href = "#/settings";
-      a.textContent = "설정 열기";
-      problem.append(" ", a);
-    }
-  }
+  const tell = (message, linkToSettings = false) => App.tell(problem, message, "bad", linkToSettings ? { text: "설정 열기", href: "#/settings" } : null);
 
   // 키가 있으면 본인 주소와 '계속 유지'를, 없으면 임시 주소를 쓴다.
   function render() {
@@ -54,7 +46,7 @@ App.register("short", () => {
       : `${until.toLocaleString("ko-KR", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })}까지 열려요.`;
     copyStatus.textContent = "";
     result.hidden = false;
-    panel.set({ value: new URL(shortUrl).href, shown, fileName: link.textContent.replace(/^숏\.한국\//, "") });
+    panel.set({ value: new URL(shortUrl).href, shown, fileName: link.textContent.replace(/^숏\.한국\//, "") }, true);
   }
 
   form.addEventListener("submit", async (event) => {
@@ -100,9 +92,9 @@ App.register("short", () => {
   $("copy").addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(made);
-      copyStatus.textContent = "주소를 복사했어요.";
+      Motion.copied($("copy"), copyStatus, "주소를 복사했어요.");
     } catch {
-      copyStatus.textContent = "복사하지 못했어요. 위 주소를 직접 선택해 복사해 주세요.";
+      Motion.notCopied(copyStatus, "복사하지 못했어요. 위 주소를 직접 선택해 복사해 주세요.");
     }
   });
 

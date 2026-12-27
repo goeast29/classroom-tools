@@ -11,8 +11,9 @@ window.Install = (() => {
 
   function draw() {
     document.querySelectorAll("[data-install]").forEach((b) => { b.hidden = !ask; });
+    App.lit($("install-on"), isApp(), "i-get");
     $("install-note").textContent = isApp() ? "앱으로 쓰고 있어요."
-      : ask ? "" : isApple ? "Safari의 공유 버튼을 누르고 ‘홈 화면에 추가’를 골라 주세요."
+      : ask ? "바탕 화면이나 작업 표시줄에서 바로 열 수 있어요." : isApple ? "Safari의 공유 버튼을 누르고 ‘홈 화면에 추가’를 골라 주세요."
         : "Chrome이나 Edge로 열면 메뉴에서 설치할 수 있어요.";
   }
   addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); ask = e; draw(); });
@@ -43,6 +44,7 @@ window.Install = (() => {
     if (!canSave) { say("인터넷 주소로 열었을 때만 쓸 수 있어요."); return; }
     try {
       const left = await missing();
+      App.lit($("offline-on"), !left.length, "i-plug");
       save.hidden = !left.length;
       say(left.length ? "" : "준비됐어요. 인터넷이 없어도 쓸 수 있어요.");
     } catch { say(""); }

@@ -80,10 +80,10 @@ window.Keys = (() => {
       const label = KeyVault.idOf(name);
       const found = await autoRestore(name, () => {
         if (noKey) noKey.hidden = true;
-        note.textContent = `Chrome에 저장된 API 키가 있어요. Chrome이 띄운 창에서 ‘${label}’를 골라 주세요.`;
+        App.tell(note, `Chrome에 저장된 API 키가 있어요. Chrome이 띄운 창에서 ‘${label}’를 골라 주세요.`, "info");
       });
       render();
-      note.textContent = found[name] === "ok" ? "Chrome에 저장된 API 키를 불러왔어요." : "";
+      App.tell(note, found[name] === "ok" ? "Chrome에 저장된 API 키를 불러왔어요." : "", "good");
     },
 
     // 키 하나를 Chrome 에 저장한다. 결과: "saved" | "asked"(저장됐는지 알 수 없음) | "failed"

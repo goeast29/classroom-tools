@@ -6,7 +6,7 @@ App.register("convert", () => {
   let format, merge;   // 화면이 만들어진 뒤에 채운다
 
   const images = (items) => items.filter((i) => i.kind !== "pdf");
-  const total = (outputs) => Files.size(outputs.reduce((sum, o) => sum + o.blob.size, 0));
+  const total = (outputs) => outputs.reduce((sum, o) => sum + o.blob.size, 0);
   const box = document.querySelector("[data-convert]");
 
   const options = {
@@ -22,12 +22,13 @@ App.register("convert", () => {
     update({ items }) { if (format) merge.parentElement.hidden = format.value !== "pdf" || images(items).length < 2; },
     added(items) { if (!formatTouched) format.value = items.every((i) => i.kind === "jpg") ? "pdf" : "jpg"; },
     cleared() { formatTouched = false; },
-    summary: (items, merged) => (merged ? `PDF 한 개로 합쳤어요. ${Files.size(merged.blob.size)}` : "다 바꿨어요."),
+    summary: (items, merged) => (merged ? ["PDF 한 개로 합쳤어요", Files.size(merged.blob.size)] : ["다 바꿨어요", Files.size(total(items.flatMap((i) => i.outputs)))]),
 
     async run(item, { used, step, stopped }) {
       const to = format.value, base = Files.baseName(item.file.name);
       if (item.kind === to) {
         const clean = to === "jpg" ? await Files.cleanJpeg(item.file) : null;
+        item.to = (clean || item.file).size;
         item.result = clean ? "이미 JPG라 촬영 위치 같은 정보만 지웠어요" : `이미 ${LABEL[to]}라 그대로예요`;
         return [{ name: Files.unique(used, base, to), blob: clean || item.file }];
       }
@@ -40,7 +41,8 @@ App.register("convert", () => {
         outputs.push({ name: Files.unique(used, count > 1 ? `${base}_${number}` : base, to), blob: await Files.encode(canvas, to) });
         step(`${n}/${count}쪽`);
       });
-      item.result = outputs.length > 1 ? `${LABEL[to]} ${outputs.length}장, ${total(outputs)}` : `${LABEL[to]}, ${total(outputs)}`;
+      item.to = total(outputs);
+      item.result = `${LABEL[item.kind] || item.kind.toUpperCase()} → ${LABEL[to]}${outputs.length > 1 ? ` ${outputs.length}장` : ""}`;
       return outputs;
     },
 

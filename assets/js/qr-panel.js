@@ -61,6 +61,20 @@ window.QrPanel = (() => {
     paint(target.getContext("2d"), qr, 0, 0, target.width);
   }
 
+  // QR코드가 처음 나타날 때 첫 화면의 썸네일처럼 채운다. 큰 네모 세 개는 처음부터 있고, 작은 네모는 위에서부터 여기저기 생긴다.
+  function show(target, qr, p) {
+    const count = qr.getModuleCount(), cell = target.width / (count + QUIET * 2), far = count - 7, ctx = target.getContext("2d");
+    let seed = 29;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, target.width, target.height);
+    ctx.fillStyle = "#000";
+    for (let r = 0; r < count; r++) for (let c = 0; c < count; c++) {
+      seed = (seed * 16807) % 2147483647;
+      const big = (r < 7 && (c < 7 || c >= far)) || (r >= far && c < 7);
+      if (qr.isDark(r, c) && (big || (r / count) * 0.72 + (seed / 2147483647) * 0.28 <= p)) ctx.fillRect((c + QUIET) * cell, (r + QUIET) * cell, cell, cell);
+    }
+  }
+
   // 한 변이 side 인 자리에 그릴 때 작은 네모 한 칸의 크기
   const cellOf = (qr, side) => Math.floor(side / (qr.getModuleCount() + QUIET * 2));
 
@@ -93,12 +107,12 @@ window.QrPanel = (() => {
   // options.quiet: 더 중요한 단추가 옆에 있을 때(주소 단축) 저장 단추를 눈에 덜 띄게 한다.
   function create(box, emptyText, options = {}) {
     box.innerHTML = `
-      <p class="empty"></p>
+      <p class="empty">${Scenes.ghost("qr")}<span></span></p>
       <canvas class="qr" role="img" hidden></canvas>
       <div class="do" hidden>
         <div class="do__row">
           <button type="button" class="btn${options.quiet ? "" : " btn--take"}" data-do="save">PNG로 저장</button>
-          <button type="button" class="btn" data-do="copy">이미지 복사</button>
+          <button type="button" class="btn" data-do="copy"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>이미지 복사</button>
           <button type="button" class="btn" data-do="big">크게 보기</button>
         </div>
         <p class="note" role="status"></p>
@@ -106,16 +120,19 @@ window.QrPanel = (() => {
     const empty = box.querySelector(".empty"), take = box.querySelector(".do");
     const canvas = box.querySelector("canvas"), status = box.querySelector(".note");
     const buttons = box.querySelectorAll("button");
-    empty.textContent = emptyText;
-    let current = null;
+    empty.lastElementChild.textContent = emptyText;
+    let current = null, finish = null;   // finish: 채우는 중이면 바로 다 채운다
 
     function say(message, isError = false) {
+      status.classList.remove("hide");
       status.textContent = message;
       status.classList.toggle("is-error", isError);
     }
 
-    const toBlob = () => new Promise((resolve, reject) =>
-      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("이미지 생성 실패"))), "image/png"));
+    const toBlob = () => new Promise((resolve, reject) => {
+      finish?.();   // 덜 채워진 그림이 나가지 않게
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("이미지 생성 실패"))), "image/png");
+    });
 
     const actions = {
       async save() {
@@ -134,7 +151,7 @@ window.QrPanel = (() => {
       async copy() {
         try {
           await navigator.clipboard.write([new ClipboardItem({ "image/png": toBlob() })]);
-          say("복사했어요. 문서에 붙여넣으세요.");
+          Motion.copied(box.querySelector('[data-do="copy"]'), status, "복사했어요. 문서에 붙여넣으세요.");
         } catch {
           say("이 브라우저에서는 복사할 수 없어요. PNG로 저장해 주세요.", true);
         }
@@ -145,16 +162,25 @@ window.QrPanel = (() => {
 
     return {
       // item: { value, shown, fileName } 또는 null(비우기). 결과: "ok" | "dense" | "too-long" | "empty"
-      set(item) {
+      // fresh: 새로 채우며 보여줄지. 한 글자씩 쓰는 동안에는 처음 한 번만 채운다.
+      set(item, fresh = !current) {
         const qr = item && encode(item.value);
         current = qr ? { ...item, qr } : null;
         canvas.hidden = !current;
         empty.hidden = Boolean(current);
         take.hidden = !current;
         say("");
+        if (!current) finish = null;
         if (!item) return "empty";
         if (!qr) return "too-long";
         draw(canvas, qr, `${item.shown} QR코드`);
+        if (fresh) {
+          let over = false;
+          const end = Motion.run(700, (p) => {
+            if (p === 1) { over = true; if (current) draw(canvas, current.qr, `${current.shown} QR코드`); } else if (current) show(canvas, current.qr, p);
+          });
+          finish = over ? null : end;
+        }
         return qr.getModuleCount() >= DENSE ? "dense" : "ok";
       },
     };

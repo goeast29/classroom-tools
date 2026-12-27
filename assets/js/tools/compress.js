@@ -66,6 +66,7 @@ App.register("compress", () => {
     controls: App.choiceHtml("cp-level", '줄이는 정도 <span class="choice__now" data-now></span>', LEVELS.map(([id, name]) =>
       [id, `${name}<small class="amount" data-size="${id}" hidden><b></b></small>`]), "mid"),
     accepts: (kind) => kind !== "gif",   // 움직이는 GIF 가 멈춰 버린다
+    only: "GIF를 뺀 사진과 PDF만",
 
     update({ items, working }) {
       known.filter((i) => !items.includes(i)).forEach((i) => { i.gone = true; i.made = null; });
@@ -81,19 +82,22 @@ App.register("compress", () => {
       try { small = await wait(make(item, level), stopped); } finally { item.watch = null; }
       if (!small) {
         const clean = item.kind === "jpg" ? await Files.cleanJpeg(item.file) : null;
-        item.result = `${Files.size(before)}, 더 줄일 수 없어 ${clean ? "촬영 위치 같은 정보만 지웠어요" : "그대로예요"}`;
+        item.to = (clean || item.file).size;
+        item.result = `더 줄일 수 없어 ${clean ? "촬영 위치 같은 정보만 지웠어요" : "그대로예요"}`;
         const ext = item.file.name.match(/\.([^.]+)$/)?.[1] || item.kind;
         return [{ name: Files.unique(used, base, ext), blob: clean || item.file, same: true }];
       }
       const changed = small.ext !== item.kind ? `, ${small.ext.toUpperCase()}로 바뀜` : "";
-      item.result = `${Files.size(before)} → ${Files.size(small.blob.size)} (${Math.round((1 - small.blob.size / before) * 100)}% 줄어듦${changed})`;
+      item.to = small.blob.size;
+      item.shrunk = true;
+      item.result = `${Math.round((1 - small.blob.size / before) * 100)}% 줄어듦${changed}`;
       return [{ name: Files.unique(used, `${base}_압축`, small.ext), blob: small.blob }];
     },
 
     summary(items) {
-      const before = sum(items.map((i) => i.file.size)), after = sum(items.flatMap((i) => i.outputs.map((o) => o.blob.size)));
-      if (after >= before || items.every((i) => !i.outputs.length || i.outputs[0].same)) return "이미 충분히 작아요.";
-      return items.length > 1 ? `모두 ${Files.size(before)}에서 ${Files.size(after)}로 줄었어요.` : "다 줄였어요.";
+      const before = sum(items.filter((i) => i.outputs.length).map((i) => i.file.size)), after = sum(items.flatMap((i) => i.outputs.map((o) => o.blob.size)));
+      if (after >= before || items.every((i) => !i.outputs.length || i.outputs[0].same)) return ["", "이미 충분히 작아요"];
+      return [`${Files.size(before)}에서`, `${Files.size(after)}로 줄었어요`];
     },
   });
 });

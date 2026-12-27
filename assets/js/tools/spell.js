@@ -15,11 +15,8 @@ App.register("spell", () => {
   const el = (tag, className, ...inside) => { const n = document.createElement(tag); n.className = className; n.append(...inside); return n; };
   const result = () => { let out = "", at = 0; for (const f of fixes) { out += source.slice(at, f.start) + (f.applied ? f.after : f.before); at = f.end; } return out + source.slice(at); };
 
-  function say(message, isError = false, settings = false) {
-    status.textContent = message;
-    status.classList.toggle("is-error", isError);
-    if (settings) { const a = el("a", "", "설정 열기"); a.href = "#/settings"; status.append(" ", a); }
-  }
+  const say = (message, isError = false, settings = false) =>
+    App.tell(status, message, isError ? "bad" : "", settings ? { text: "설정 열기", href: "#/settings" } : null);
 
   // ---- 글 쓰는 화면 ----
   function render() {
@@ -48,6 +45,7 @@ App.register("spell", () => {
       mark.setAttribute("aria-pressed", String(f.applied));
       mark.setAttribute("aria-label", `${f.before || "빈 곳"}, ${f.after || "지우기"}로 고치기`);
       if (now && f.applied && !f.after) mark.hidden = true;
+      if (now && f.applied && f.sweep) Motion.move(mark, [{ backgroundSize: "0% 100%" }, { backgroundSize: "100% 100%" }], 380, { start: f.sweep, easing: "cubic-bezier(0.5, 0, 0.2, 1)" });
       out.append(source.slice(at, f.start), mark);
       at = f.end;
     });
@@ -101,7 +99,9 @@ App.register("spell", () => {
   }
 
   function apply(some, applied = true) {
-    some.forEach((f) => { f.applied = applied; });
+    // 형광펜이 글 순서대로 그어진다. 많아도 1초 안에 모두 시작한다.
+    const now = performance.now(), gap = Math.min(150, 900 / some.length);
+    some.forEach((f, i) => { f.applied = applied; f.sweep = applied ? now + i * gap : 0; });
     update();
   }
 
@@ -244,9 +244,9 @@ App.register("spell", () => {
     });
   }
   $("copy").addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(result()); taken = result(); leaving.saved(); $("copied").textContent = "복사했어요."; } catch {
+    try { await navigator.clipboard.writeText(result()); taken = result(); leaving.saved(); Motion.copied($("copy"), $("copied"), "복사했어요."); } catch {
       getSelection().selectAllChildren($("now"));
-      $("copied").textContent = "Ctrl+C를 눌러 주세요.";
+      Motion.notCopied($("copied"), "Ctrl+C를 눌러 주세요.");
     }
   });
 

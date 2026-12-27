@@ -186,6 +186,22 @@ window.Files = (() => {
     } finally { task.destroy(); }
   }
 
+  // 목록에 보일 작은 그림의 주소. 만들 수 없으면 null. HEIC 는 푸는 데 오래 걸려 만들지 않는다.
+  async function look(blob, kind) {
+    const SIDE = 144, small = (source, w, h) => {
+      const s = Math.max(SIDE / w, SIDE / h), canvas = newCanvas(SIDE, SIDE, true), ctx = canvas.getContext("2d");
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(source, (SIDE - w * s) / 2, kind === "pdf" ? 0 : (SIDE - h * s) / 2, w * s, h * s);
+      return encode(canvas, "jpg", 0.85);
+    };
+    try {
+      let made = null;
+      if (kind === "pdf") await eachPdfPage(blob, 40, async (canvas) => { made = await small(canvas, canvas.width, canvas.height); return false; });
+      else if (kind !== "heic") { const bitmap = await createImageBitmap(blob); made = await small(bitmap, bitmap.width, bitmap.height); bitmap.close(); }
+      return made && URL.createObjectURL(made);
+    } catch { return null; }
+  }
+
   async function zip(outputs) {
     const { zipSync } = await loadZip();
     const entries = {};
@@ -208,7 +224,7 @@ window.Files = (() => {
   }
 
   return {
-    pasted, FileError, loadScript, loadPdfLib, loadZip, sniff, decode, newCanvas, encode, imageTo, cleanJpeg, imagesToPdf, eachPdfPage, zip, save,
+    pasted, FileError, loadScript, loadPdfLib, loadZip, sniff, decode, newCanvas, encode, imageTo, cleanJpeg, imagesToPdf, eachPdfPage, look, zip, save,
     baseName: (name) => name.normalize("NFC").replace(/\.[^.]*$/, "") || "파일",
     size: (n) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))}KB` : `${(n / 1024 / 1024).toFixed(1)}MB`),
     // 같은 이름이 있으면 (2), (3)을 붙인다.

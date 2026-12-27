@@ -95,7 +95,7 @@ App.register("pdf", () => {
       // 쪽수를 알아내 목록에 적는다.
       for (const item of list) if (item.kind === "pdf" && !item.pdf) open(item).then(({ count }) => {
         item.count = count;
-        item.about = `${count}쪽, ${Files.size(item.file.size)}`;
+        item.about = `${count}쪽`;
         tool.refresh();
       }, () => {});
     },
@@ -163,7 +163,8 @@ App.register("pdf", () => {
       return outputs;
     },
 
-    summary: (list, merged) => (merged ? `${merged.pages}쪽으로 합쳤어요. ${Files.size(merged.blob.size)}` : way.value === "pick" ? "떼어 냈어요." : "다 나눴어요."),
+    summary: (list, merged) => (merged ? [`${merged.pages}쪽으로 합쳤어요`, Files.size(merged.blob.size)]
+      : [way.value === "pick" ? "떼어 냈어요" : "다 나눴어요", `PDF ${list.reduce((n, i) => n + i.outputs.length, 0)}개`]),
   };
 
   tool = FileTool.create(box, options);

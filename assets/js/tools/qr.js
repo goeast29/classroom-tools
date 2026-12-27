@@ -7,10 +7,10 @@ App.register("qr", () => {
   $("per-box").innerHTML = App.choiceHtml("qr-per", "종이 한 장에", [["4", "4개"], ["6", "6개"], ["12", "12개"]], "6");
   const how = App.choice("qr-how"), per = App.choice("qr-per");
 
-  input.addEventListener("input", () => {
+  input.addEventListener("input", (e) => {
     const address = Address.read(input.value);
     let error = address?.error || "";
-    const state = panel.set(address && !error ? { ...address, fileName: address.host } : null);
+    const state = panel.set(address && !error ? { ...address, fileName: address.host } : null, /Paste|Drop/.test(e.inputType) || undefined);
     if (state === "too-long") error = "내용이 너무 길어서 QR코드에 담을 수 없어요. 더 짧은 주소를 넣어 주세요.";
 
     const notes = [];
@@ -110,7 +110,7 @@ App.register("qr", () => {
   async function renderMany() {
     read();
     const papers = sheets(), any = cards.length > 0;
-    saved.textContent = "";
+    App.tell(saved, "");
     $("many-empty").hidden = any;
     pages.hidden = $("many-do").hidden = !any;
     if (!any) { pages.replaceChildren(); return; }
@@ -131,7 +131,6 @@ App.register("qr", () => {
     await renderMany();
     if (!ready || saving) return;
     saving = save.disabled = true;
-    saved.classList.remove("is-error");
     try {
       const sources = [];
       for (const some of sheets()) {
@@ -140,11 +139,10 @@ App.register("qr", () => {
         canvas.width = canvas.height = 0;
       }
       Files.save(await Files.imagesToPdf(sources), "QR코드 모음.pdf");
-      saved.textContent = "PDF로 저장했어요. 열어서 인쇄하세요.";
+      App.tell(saved, "PDF로 저장했어요. 열어서 인쇄하세요.", "good");
     } catch (e) {
       console.error(e);
-      saved.textContent = "PDF를 만들지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.";
-      saved.classList.add("is-error");
+      App.tell(saved, "PDF를 만들지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.", "bad");
     }
     saving = false;
     save.disabled = !ready;
