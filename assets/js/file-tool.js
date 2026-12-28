@@ -239,11 +239,13 @@ window.FileTool = (() => {
         else refused.push(file.name);
       }
       adding--;
-      const now = performance.now();
-      fresh.forEach((item, i) => { item.born = now + Math.min(i, 8) * 70; });
-      if (items.length) options.added?.(items);
-      reset();
-      fresh.forEach((item) => look(item, item.file, item.kind));
+      if (fresh.length) {
+        const now = performance.now();
+        fresh.forEach((item, i) => { item.born = now + Math.min(i, 8) * 70; });
+        options.added?.(items);
+        reset();
+        fresh.forEach((item) => look(item, item.file, item.kind));
+      } else render();
       if (refused.length) say(`넣지 못한 파일이 있어요. ${refused.join(", ")} (${options.only || "사진과 PDF만"} 넣을 수 있어요)`, true);
     }
 
@@ -260,7 +262,7 @@ window.FileTool = (() => {
       let queue = [...items], mergeFailed = false;
       try {
         if (options.together && options.ordered?.(items)) {
-          const group = await options.together(items, { used, step, stopped });
+          const group = await options.together(items, { used, step, fill, stopped });
           merged = group.output;
           mergeFailed = !merged;
           queue = group.rest;

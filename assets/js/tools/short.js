@@ -40,9 +40,9 @@ App.register("short", () => {
     link.href = shortUrl;
     link.textContent = shown.replace(/^https:\/\//, "");
     $("from").textContent = `원래 주소: ${original}`;
-    const until = new Date(expires);
-    const years = (until - Date.now()) / (365 * 24 * 3600 * 1000);
-    $("until").textContent = Number.isNaN(years) || years > 10 ? ""
+    const until = expires ? new Date(expires) : null;
+    const years = until ? (until - Date.now()) / (365 * 24 * 3600 * 1000) : NaN;
+    $("until").textContent = Number.isNaN(years) || years <= 0 || years > 10 ? ""
       : `${until.toLocaleString("ko-KR", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })}까지 열려요.`;
     copyStatus.textContent = "";
     result.hidden = false;

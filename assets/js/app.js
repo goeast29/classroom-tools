@@ -74,7 +74,8 @@ window.App = (() => {
     }
     if (moveFocus) {
       window.scrollTo(0, page ? 0 : homeTop);   // 뒤로 오면 보던 자리로
-      (document.querySelector(`[data-view="${id}"] [data-autofocus]`) || document.getElementById("main")).focus({ preventScroll: true });
+      const target = [...document.querySelectorAll(`[data-view="${id}"] [data-autofocus]`)].find((el) => !el.closest("[hidden]"));
+      (target || document.getElementById("main")).focus({ preventScroll: true });
     }
   }
 

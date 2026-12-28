@@ -59,12 +59,15 @@ App.register("ocr", () => {
     const ticking = setInterval(() => { clock.textContent = ` ${Math.floor((Date.now() - began) / 1000)}초`; }, 1000);
     const done = (async () => {
       const scale = Math.min(1, 3000 / Math.max(picture.width, picture.height));
-      const canvas = Files.newCanvas(Math.round(picture.width * scale), Math.round(picture.height * scale), true);
-      const ctx = canvas.getContext("2d");
-      ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(picture, 0, 0, canvas.width, canvas.height);
-      let blob = await Files.encode(canvas, "png");
-      if (blob.size > 5e6) blob = await Files.encode(canvas, "jpg", 0.9);
+      const canvas = Files.newCanvas(Math.max(1, Math.round(picture.width * scale)), Math.max(1, Math.round(picture.height * scale)), true);
+      let blob;
+      try {
+        const ctx = canvas.getContext("2d");
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(picture, 0, 0, canvas.width, canvas.height);
+        blob = await Files.encode(canvas, "png");
+        if (blob.size > 5e6) blob = await Files.encode(canvas, "jpg", 0.9);
+      } finally { canvas.width = canvas.height = 0; }
       control.signal.throwIfAborted();
       return GeminiApi.read(blob, control.signal);
     })().finally(() => clearInterval(ticking));

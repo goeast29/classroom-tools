@@ -57,6 +57,9 @@ App.register("settings", () => {
     return true;
   }
 
+  // -webkit-text-security 를 지원하지 않는 브라우저(Firefox)는 type="password" 로 가린다.
+  const maskByCss = Boolean(CSS.supports?.("-webkit-text-security", "disc"));
+
   // 서비스 하나의 키 칸
   function keyBox(box, { id, name, api, service, label, about, title, placeholder, link, linkText }) {
     box.innerHTML = `
@@ -67,7 +70,7 @@ App.register("settings", () => {
       <div class="keyrow__more" id="${id}-more" data-more>
         <form class="field" novalidate>
           <div class="key">
-            <input id="${id}" class="secret" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${placeholder}" aria-label="${label}" aria-describedby="${id}-note">
+            <input id="${id}"${maskByCss ? ' class="secret" type="text"' : ' type="password"'} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${placeholder}" aria-label="${label}" aria-describedby="${id}-note">
             <button type="button" class="btn" data-show>보기</button>
             <button type="submit" class="btn btn--make">저장</button>
           </div>
@@ -111,10 +114,11 @@ App.register("settings", () => {
     }
 
     function setVisible(visible) {
-      input.classList.toggle("secret", !visible);
+      if (maskByCss) input.classList.toggle("secret", !visible);
+      else input.type = visible ? "text" : "password";
       show.textContent = visible ? "가리기" : "보기";
     }
-    show.addEventListener("click", () => setVisible(input.classList.contains("secret")));
+    show.addEventListener("click", () => setVisible(maskByCss ? input.classList.contains("secret") : input.type === "password"));
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -152,7 +156,7 @@ App.register("settings", () => {
     $("forget").addEventListener("click", () => {
       api.forget();
       render();
-      say("이 기기에서 지웠어요. Chrome에 저장한 것은 남아 있어요.");
+      say(KeyVault.supported ? "이 기기에서 지웠어요. Chrome에 저장한 것은 남아 있어요." : "이 기기에서 지웠어요.");
       input.focus();
     });
     $("change").addEventListener("click", () => {

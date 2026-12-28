@@ -26,7 +26,8 @@ App.register("pdf", () => {
     if (way.value === "every") return every() ? "" : "몇 쪽씩 나눌지 숫자로 써 주세요.";
     if (way.value === "pick") {
       const list = picked();
-      return !list ? `1부터 ${most()}까지 쓸 수 있어요. 예: 1-3, 5` : list.length ? "" : "남길 쪽을 골라 주세요.";
+      if (!list) return most() ? `1부터 ${most()}까지 쓸 수 있어요. 예: 1-3, 5` : "쪽 번호를 올바르게 써 주세요. 예: 1-3, 5";
+      return list.length ? "" : "남길 쪽을 골라 주세요.";
     }
     return "";
   }
@@ -110,19 +111,21 @@ App.register("pdf", () => {
     },
 
     // 합치기: 한 개라도 읽지 못하면 합치지 않는다. 빠진 채로 합쳐진 것을 모르고 쓰면 안 된다.
-    async together(list, { used, step, stopped }) {
+    async together(list, { used, step, fill, stopped }) {
       const parts = [];
       let current = null;
       try {
-        for (current of list) {
+        for (const [i, item] of list.entries()) {
+          current = item;
           stopped();
           step(current, "처리 중…");
           const { doc, count } = await open(current);
-          parts.push({ doc, pages: Array.from({ length: count }, (_, i) => i) });
+          parts.push({ doc, pages: Array.from({ length: count }, (_, n) => n) });
           step(current, "");
+          fill((i + 1) / (list.length * 2));
         }
         current = null;
-        const blob = await PdfPages.build(parts, stopped);
+        const blob = await PdfPages.build(parts, (n) => { stopped(); fill(0.5 + (n + 1) / (parts.length * 2)); });
         let from = 1;
         list.forEach((item, i) => {
           const to = from + parts[i].pages.length - 1;

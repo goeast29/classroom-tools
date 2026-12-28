@@ -57,7 +57,8 @@ App.register("spell", () => {
   function around(f, tag, word) {
     const line = source.slice(0, f.start).split(/[\r\n]/).pop(), rest = source.slice(f.end).split(/[\r\n]/)[0];
     const before = line.length > 16 ? `…${line.slice(-16).replace(/^\S*\s/, "")}` : line, after = rest.length > 16 ? `${rest.slice(0, 16).replace(/\s\S*$/, "")}…` : rest;
-    return [before, el(tag, "", word || " "), after];
+    const body = tag === "ins" && !word ? el("span", "fix__drop", "(삭제)") : el(tag, "", word || " ");
+    return [before, body, after];
   }
 
   function drawList() {
@@ -235,7 +236,8 @@ App.register("spell", () => {
       if (!mark) return;
       const { n } = mark.dataset;
       apply([fixes[n]], !fixes[n].applied);
-      box.querySelector(`[data-n="${n}"]`).focus({ preventScroll: true });
+      const next = box.querySelector(`[data-n="${n}"]`);
+      (next && !next.hidden ? next : other.querySelector(`[data-n="${n}"]`) || box).focus({ preventScroll: true });
     });
     // 두 글을 같은 자리로 맞춰 넘긴다. 가리키고 있는 쪽만 따른다.
     box.addEventListener("scroll", () => {

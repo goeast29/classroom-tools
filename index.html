@@ -81,7 +81,7 @@
           </div>
           <div class="field field--fill" data-qr-many-box hidden>
             <label for="qr-list">한 줄에 하나씩, 이름과 주소</label>
-            <textarea id="qr-list" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="1모둠 padlet.com/우리반1&#10;2모둠 padlet.com/우리반2" aria-describedby="qr-list-note"></textarea>
+            <textarea id="qr-list" data-autofocus autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="1모둠 padlet.com/우리반1&#10;2모둠 padlet.com/우리반2" aria-describedby="qr-list-note"></textarea>
             <p class="note" id="qr-list-note" data-qr-list-note aria-live="polite"></p>
             <div data-qr-per-box></div>
           </div>
@@ -326,6 +326,10 @@
           <div class="gauge" data-count-gauge aria-hidden="true" hidden><i data-count-bar></i></div>
           <p class="note" data-count-left role="status"></p>
           <p class="note counts__rule">2026학년도 학교생활기록부 기재요령 기준이에요. 한글 3바이트, 영문·숫자와 엔터 1바이트.</p>
+          <div class="do">
+            <button type="button" class="btn btn--take" data-count-copy disabled><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>글 복사</button>
+            <p class="note" data-count-copied role="status"></p>
+          </div>
         </div>
       </div>
     </section>

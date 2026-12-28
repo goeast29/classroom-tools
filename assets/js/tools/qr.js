@@ -30,7 +30,7 @@ App.register("qr", () => {
   const GRID = { 4: [2, 2], 6: [2, 3], 12: [3, 4] };
   const FONT = '"SUIT Variable", "Malgun Gothic", sans-serif';
   const CLEAR = 5;   // 작은 네모 한 칸이 이보다 작으면(약 0.5mm) 휴대폰으로 잘 안 찍힌다
-  let cards = [], ready = false, saving = false, timer = 0;
+  let cards = [], ready = false, saving = false, timer = 0, idleTimer = 0;
 
   // 한 줄에서 이름과 주소를 나눈다. 엑셀에서 두 칸을 복사해 넣어도, 쉼표나 쌍점으로 나눠 써도 된다. 주소가 없으면 null
   function split(line) {
@@ -47,9 +47,9 @@ App.register("qr", () => {
   }
 
   // 잘못된 줄이 있어도 나머지는 보여준다. 지금 쓰고 있는 줄은 다 쓸 때까지 잘못됐다고 하지 않는다.
-  function read() {
+  function read(strict = false) {
     const lines = list.value.split(/\r?\n/), bad = [], long = [], dense = [], { side } = layout();
-    const writing = document.activeElement === list ? list.value.slice(0, list.selectionStart).split("\n").length : 0;
+    const writing = !strict && document.activeElement === list ? list.value.slice(0, list.selectionStart).split("\n").length : 0;
     cards = [];
     lines.forEach((line, i) => {
       if (!line.trim()) return;
@@ -68,7 +68,8 @@ App.register("qr", () => {
     listNote.classList.toggle("is-error", Boolean(error));
     list.setAttribute("aria-invalid", String(Boolean(error)));
     ready = cards.length > 0 && cards.length <= MOST && !bad.length && !long.length;
-    save.disabled = saving || !ready;
+    // 작성 중인 줄만 오류일 때는 저장 단추를 눌러 바로 오류를 확인할 수 있게 열어 둔다.
+    save.disabled = saving || cards.length === 0 || cards.length > MOST || long.length > 0 || told.length > 0;
   }
 
   // 종이 한 장의 칸 크기와 QR코드 크기
@@ -107,35 +108,43 @@ App.register("qr", () => {
 
   const sheets = () => { const n = Number(per.value); return Array.from({ length: Math.ceil(cards.length / n) }, (_, i) => cards.slice(i * n, i * n + n)); };
 
-  async function renderMany() {
-    read();
+  async function renderMany(strict = false) {
+    read(strict);
     const papers = sheets(), any = cards.length > 0;
     App.tell(saved, "");
     $("many-empty").hidden = any;
     pages.hidden = $("many-do").hidden = !any;
-    if (!any) { pages.replaceChildren(); return; }
+    const release = () => { const old = pages.firstElementChild; if (old) old.width = old.height = 0; };
+    if (!any) { release(); pages.replaceChildren(); return; }
     await document.fonts.load(`750 40px ${FONT}`, "가").catch(() => {});
     const canvas = drawPage(papers[0]);
     canvas.className = "paper-page";
     canvas.setAttribute("role", "img");
     canvas.setAttribute("aria-label", "인쇄할 첫 번째 종이");
+    release();
     pages.replaceChildren(canvas);
     $("amount").textContent = `QR코드 ${cards.length}개, A4 ${papers.length}장`;
   }
-  list.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(renderMany, 250); });
-  list.addEventListener("blur", () => { clearTimeout(timer); renderMany(); });
-  document.getElementById("qr-per").addEventListener("change", renderMany);
+  list.addEventListener("input", () => {
+    clearTimeout(timer);
+    clearTimeout(idleTimer);
+    timer = setTimeout(() => renderMany(false), 250);
+    idleTimer = setTimeout(() => read(true), 1500);
+  });
+  list.addEventListener("blur", () => { clearTimeout(timer); clearTimeout(idleTimer); renderMany(true); });
+  document.getElementById("qr-per").addEventListener("change", () => renderMany(true));
 
   save.addEventListener("click", async () => {
     clearTimeout(timer);
-    await renderMany();
+    clearTimeout(idleTimer);
+    await renderMany(true);
     if (!ready || saving) return;
     saving = save.disabled = true;
     try {
       const sources = [];
       for (const some of sheets()) {
         const canvas = drawPage(some);
-        sources.push({ blob: await Files.encode(canvas, "png"), kind: "png" });
+        sources.push({ blob: await Files.encode(canvas, "png"), kind: "png", lossless: true });
         canvas.width = canvas.height = 0;
       }
       Files.save(await Files.imagesToPdf(sources), "QR코드 모음.pdf");
@@ -152,6 +161,6 @@ App.register("qr", () => {
     const many = how.value === "many";
     $("one-box").hidden = $("panel").hidden = many;
     $("many-box").hidden = $("many").hidden = !many;
-    if (many) renderMany();
+    if (many) renderMany(true);
   });
 });

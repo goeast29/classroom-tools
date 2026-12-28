@@ -121,7 +121,7 @@ window.QrPanel = (() => {
     const canvas = box.querySelector("canvas"), status = box.querySelector(".note");
     const buttons = box.querySelectorAll("button");
     empty.lastElementChild.textContent = emptyText;
-    let current = null, finish = null;   // finish: 채우는 중이면 바로 다 채운다
+    let current = null, finish = null, turn = 0;   // finish: 채우는 중이면 바로 다 채운다
 
     function say(message, isError = false) {
       status.classList.remove("hide");
@@ -164,19 +164,22 @@ window.QrPanel = (() => {
       // item: { value, shown, fileName } 또는 null(비우기). 결과: "ok" | "dense" | "too-long" | "empty"
       // fresh: 새로 채우며 보여줄지. 한 글자씩 쓰는 동안에는 처음 한 번만 채운다.
       set(item, fresh = !current) {
+        const mine = ++turn;
+        finish?.();
+        finish = null;
         const qr = item && encode(item.value);
         current = qr ? { ...item, qr } : null;
         canvas.hidden = !current;
         empty.hidden = Boolean(current);
         take.hidden = !current;
         say("");
-        if (!current) finish = null;
         if (!item) return "empty";
         if (!qr) return "too-long";
         draw(canvas, qr, `${item.shown} QR코드`);
         if (fresh) {
           let over = false;
           const end = Motion.run(700, (p) => {
+            if (mine !== turn) return;
             if (p === 1) { over = true; if (current) draw(canvas, current.qr, `${current.shown} QR코드`); } else if (current) show(canvas, current.qr, p);
           });
           finish = over ? null : end;

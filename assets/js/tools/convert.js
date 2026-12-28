@@ -47,17 +47,18 @@ App.register("convert", () => {
     },
 
     // 사진 여러 장을 PDF 한 개로
-    async together(items, { used, step, stopped }) {
+    async together(items, { used, step, fill, stopped }) {
       const group = images(items), rest = items.filter((i) => i.kind === "pdf");
       let current = null;
       try {
         const blob = await Files.imagesToPdf(group.map((i) => ({ blob: i.file, kind: i.kind })), (i) => {
           stopped();
-          if (current) step(current, `${i}쪽에 넣음`);
+          if (current) { step(current, `${i}쪽에 넣음`); fill(i / items.length); }
           current = group[i];
           step(current, "처리 중…");
         });
         step(current, `${group.length}쪽에 넣음`);
+        fill(group.length / items.length);
         return { output: { name: Files.unique(used, `${Files.baseName(group[0].file.name)} 외 ${group.length - 1}장`, "pdf"), blob }, rest };
       } catch (e) {
         if (e instanceof FileTool.Stopped) throw e;

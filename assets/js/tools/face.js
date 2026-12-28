@@ -231,24 +231,31 @@ App.register("face", () => {
       photo.error = e instanceof Files.FileError ? e.message : "사진을 읽지 못했어요.";
       return;
     }
+    if (!photos.includes(photo)) { bitmap.close(); return; }
     photo.width = bitmap.width;
     photo.height = bitmap.height;
     // HEIC 는 푸는 데 오래 걸려서 한 번 푼 것을 두고 쓴다.
     if (photo.kind === "heic") {
-      const full = Files.newCanvas(bitmap.width, bitmap.height);
-      full.getContext("2d").drawImage(bitmap, 0, 0);
-      photo.blob = await Files.encode(full, "jpg", 0.95);
-      photo.kind = "jpg";
-      full.width = full.height = 0;
+      const full = Files.newCanvas(bitmap.width, bitmap.height, true);
+      try {
+        full.getContext("2d").drawImage(bitmap, 0, 0);
+        photo.blob = await Files.encode(full, "jpg", 0.95);
+        photo.kind = "jpg";
+      } finally { full.width = full.height = 0; }
+      if (!photos.includes(photo)) { bitmap.close(); return; }
     }
-    const s = 160 / Math.min(bitmap.width, bitmap.height), small = Files.newCanvas(Math.max(1, Math.round(bitmap.width * s)), Math.max(1, Math.round(bitmap.height * s)));
-    small.getContext("2d").drawImage(bitmap, 0, 0, small.width, small.height);
-    photo.look = URL.createObjectURL(await Files.encode(small, "png"));
+    const SIDE = 144, s = Math.max(SIDE / bitmap.width, SIDE / bitmap.height);
+    const small = Files.newCanvas(SIDE, SIDE, true), ctx = small.getContext("2d");
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(bitmap, (SIDE - bitmap.width * s) / 2, (SIDE - bitmap.height * s) / 2, bitmap.width * s, bitmap.height * s);
+    try { photo.look = URL.createObjectURL(await Files.encode(small, "jpg", 0.85)); } finally { small.width = small.height = 0; }
+    if (!photos.includes(photo)) { URL.revokeObjectURL(photo.look); photo.look = null; bitmap.close(); return; }
     try {
       const faces = await find(bitmap, ++number);
       helped = warmed = true;
       photo.covers.unshift(...faces.sort((a, b) => a.x - b.x).map(({ x, y, w, h, lying }) => ({ x, y: lying ? y : y - h * LIFT, w: w * GROW, h: h * GROW, on: true })));
     } catch (e) {
+      bitmap.close();
       console.warn("얼굴 찾기 실패", e);
       helped = false;
     }

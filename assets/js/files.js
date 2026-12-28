@@ -139,10 +139,11 @@ window.Files = (() => {
   async function imagesToPdf(sources, onStep) {
     const { PDFDocument } = await loadPdfLib();
     const doc = await PDFDocument.create();
-    for (const [i, { blob, kind }] of sources.entries()) {
+    for (const [i, { blob, kind, lossless }] of sources.entries()) {
       onStep?.(i);
       let image = null;
-      if (kind === "jpg") {
+      if (kind === "png" && lossless) image = await doc.embedPng(await blob.arrayBuffer());
+      else if (kind === "jpg") {
         const bytes = new Uint8Array(await blob.arrayBuffer());
         // 회전이 없는 JPG 는 화질 손실 없이, 촬영 정보만 떼고 넣는다.
         const bare = jpegOrientation(bytes) === 1 ? bareJpeg(bytes) : null;
