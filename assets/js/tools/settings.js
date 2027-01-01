@@ -61,7 +61,7 @@ App.register("settings", () => {
   const maskByCss = Boolean(CSS.supports?.("-webkit-text-security", "disc"));
 
   // 서비스 하나의 키 칸
-  function keyBox(box, { id, name, api, service, label, about, title, placeholder, link, linkText }) {
+  function keyBox(box, { id, name, api, service, label, about, title, placeholder }) {
     box.innerHTML = `
       <span class="keyrow__on" data-on><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg></span>
       <div class="keyrow__text"><h2>${label}</h2><p data-about></p></div>
@@ -76,9 +76,10 @@ App.register("settings", () => {
           </div>
           <div class="under">
             <label class="check"><input type="checkbox" data-also checked> Chrome에도 저장</label>
-            <a href="${link}" target="_blank" rel="noopener">${linkText}</a>
+            ${KeyGuide.opener(label, `${id}-guide`)}
           </div>
         </form>
+        <div class="guide" id="${id}-guide" data-guide></div>
         <div class="do__row" data-kept>
           <button type="button" class="btn" data-chrome-save aria-label="${label} Chrome에 저장">Chrome에 저장</button>
           <button type="button" class="btn" data-chrome-load="check" aria-label="${label} 저장됐는지 확인">저장됐는지 확인</button>
@@ -90,6 +91,7 @@ App.register("settings", () => {
     const $ = (name) => box.querySelector(`[data-${name}]`);
     const form = box.querySelector("form"), input = box.querySelector(".key input"), note = $("said"), load = box.querySelector('[data-chrome-load="first"]'), check = box.querySelector('[data-chrome-load="check"]');
     const saveButton = form.querySelector("[type=submit]"), show = $("show"), also = $("also");
+    const guide = KeyGuide.attach($("howto"), $("guide"), name);
     let changing = false;
 
     function say(message, isError = false, kind = "") {
@@ -144,6 +146,7 @@ App.register("settings", () => {
       if (!api.save({ key, ...info })) { say("시크릿 창에서는 저장할 수 없어요.", true); return; }
       input.value = "";
       changing = false;
+      guide.close();
       setVisible(false);
       render();
       say(unchecked ? `저장했지만 ${service}에 연결하지 못해 확인은 못 했어요.` : "저장했어요.", false, unchecked ? "info" : "good");
@@ -165,7 +168,7 @@ App.register("settings", () => {
       say("");
       if (changing) input.focus();
     });
-    return { draw, open() { changing = Boolean(api.account()); draw(); }, reset() { changing = false; say(""); } };
+    return { draw, open() { changing = Boolean(api.account()); draw(); }, reset() { changing = false; guide.close(); say(""); } };
   }
 
   const boxes = [
@@ -173,13 +176,11 @@ App.register("settings", () => {
       id: "key-short", name: "short", api: ShortApi, service: "숏.한국", label: "숏.한국 API 키", placeholder: "sk_short_…",
       about: "내 이름이 들어간 짧은 주소를 만들어요.",
       title: (account) => (account.username ? `숏.한국/${account.username}/` : "확인하지 못한 API 키"),
-      link: "https://xn--0p4b.xn--3e0b707e/", linkText: "숏.한국에서 API 키 만들기",
     }),
     keyBox(document.querySelector("[data-key-gemini]"), {
       id: "key-gemini", name: "gemini", api: GeminiApi, service: "구글", label: "구글 AI API 키", placeholder: "API 키 붙여넣기",
       about: "글자 추출과 맞춤법 검사에 써요. 만 18세 이상만 쓸 수 있어요.",
       title: () => "저장됨",
-      link: "https://aistudio.google.com/apikey", linkText: "구글에서 API 키 만들기",
     }),
   ];
 

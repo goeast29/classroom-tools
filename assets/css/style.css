@@ -503,7 +503,26 @@ textarea:focus-visible { border-color: var(--ink); outline-offset: -2px; }
 .key { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--s2); }
 .secret:not(:placeholder-shown) { -webkit-text-security: disc; }
 .under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s5); }
-.under a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.howto { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none; font-weight: 700; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; cursor: pointer; }
+.howto .ico, .guide__more summary .ico { width: 18px; height: 18px; transition: transform 240ms var(--ease); }
+.howto[aria-expanded="true"] .ico, .guide__more[open] summary .ico { transform: rotate(180deg); }
+
+/* API 키 발급 가이드. 캡처(.capture)의 비율과 누를 곳은 key-guide.js 가 준다. */
+.guide { padding-block: var(--s4) var(--s2); }
+.guide__steps { display: grid; gap: var(--s6); margin: 0; padding: 0; list-style: none; }
+.guide__steps > li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: var(--s4); }
+.guide__steps > li > div { display: grid; gap: var(--s3); justify-items: start; padding-top: 2px; }
+.guide__num { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--night); color: var(--paper); font-weight: 750; line-height: 1; }
+.guide h3 { margin: 0; font-size: var(--large); font-weight: 700; line-height: 1.4; letter-spacing: -0.02em; }
+.guide p { color: var(--ink-2); font-size: var(--small); }
+.guide .keep { white-space: nowrap; }
+.guide__more { width: 100%; }
+.guide__more summary { display: inline-flex; align-items: center; gap: var(--s1); min-height: 44px; font-size: var(--small); font-weight: 600; list-style: none; cursor: pointer; }
+.guide__more summary::-webkit-details-marker { display: none; }
+.guide__more > div { display: grid; gap: var(--s3); }
+.capture { position: relative; display: block; width: 100%; aspect-ratio: var(--ratio); overflow: hidden; border-radius: var(--round-m); box-shadow: 0 0 0 1px var(--line); }
+.capture img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.capture i { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); border-radius: 10px; box-shadow: 0 0 0 3px var(--sun-2), 0 0 0 200vmax oklch(23% 0.035 245 / 0.12); }
 
 /* ---------- QR코드 크게 보기 ---------- */
 .big { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: var(--s5); border: 0; background: #fff; color: var(--ink); }
@@ -589,6 +608,9 @@ html:has(.big[open]) { overflow: hidden; }
   .keyrow > .btn--quiet { grid-column: 3; justify-self: end; }
   .keyrow__more, .keyrow > .note { grid-column: 1 / -1; }
   .keyrow .do__row .btn { flex: 1; padding-inline: var(--s3); }
+  .guide__steps > li { column-gap: var(--s3); }
+  .capture { aspect-ratio: var(--ratio-s); }
+  .capture i { left: var(--x-s); top: var(--y-s); width: var(--w-s); height: var(--h-s); }
   .files__pic { width: 48px; height: 48px; }
   /* 이름이 잘리지 않게 용량을 이름 아래에 둔다. */
   .files li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 0 var(--s3); padding-right: 2px; }

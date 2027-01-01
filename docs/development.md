@@ -42,6 +42,7 @@
 - `assets/js/motion.js`: 여러 도구가 함께 쓰는 움직임 (목록, 고르기, 복사)
 - `assets/js/qr-panel.js`: 여러 도구가 함께 쓰는 QR코드 상자
 - `assets/js/keys.js`: 서비스별 API 키 보관
+- `assets/js/key-guide.js`, `assets/img/guide/`: 설정의 API 키 발급 가이드와 캡처. 숏.한국이나 구글의 화면이 바뀌면 새로 찍습니다. 진짜 키와 이메일이 보이지 않게 합니다.
 - `assets/js/short-api.js`: 숏.한국 호출
 - `assets/js/gemini-api.js`: 구글 AI(Gemini) 호출
 - `assets/js/ocr-worker.js`: 컴퓨터 안에서 글자 읽기 (구글 AI 없이)
