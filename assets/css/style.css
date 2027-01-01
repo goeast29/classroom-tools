@@ -56,8 +56,12 @@ main:focus { outline: none; }
 .bar .only-small { display: none; }
 
 main { flex: 1; padding-block: var(--s5) var(--s7); }
-.foot { display: flex; justify-content: flex-end; gap: var(--s2); padding-bottom: var(--s5); }
-.foot .btn:last-child { margin-right: calc(-1 * var(--s4)); }
+.foot { display: flex; justify-content: flex-end; gap: var(--s2); padding: 0 18px 12px; }
+/* 만든 사람: 모든 사이트가 같은 값을 쓴다. 여기서만 바꾸지 않는다 */
+.maker { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 10px; color: var(--ink-2); font: 650 16px/1.2 "SUIT Variable", sans-serif; text-decoration: none; white-space: nowrap; transition: background-color .16s, transform .16s; }
+.maker svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.maker:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.maker:active { transform: scale(.98); }
 
 /* ---------- 도구 그림 ---------- */
 .scene { --ground: var(--tray); background: var(--ground); color: var(--ink); }
@@ -627,11 +631,10 @@ html:has(.big[open]) { overflow: hidden; }
   .key input { grid-column: 1 / -1; }
   #count-limit label { flex: 1 1 auto; }
   #count-limit label > span { padding-inline: 2px; font-size: clamp(0.8125rem, 4vw, 1rem); }
-  .foot { justify-content: center; }
-  .foot .btn:last-child { margin-right: 0; }
   .big { padding-top: 88px; }
   .big canvas { width: min(calc(100vw - 48px), calc(100svh - 230px)); }
 }
+@media (max-width: 559px) { .foot { padding-inline: 12px; } }
 /* 좁은 화면: 용량이 나오는 단추는 위아래로 쌓고, 이름은 왼쪽 용량은 오른쪽에 둔다. */
 @media (max-width: 27rem) {
   .choice__row:has(.amount) { flex-direction: column; }
